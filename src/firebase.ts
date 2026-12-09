@@ -1,5 +1,10 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  setPersistence,
+} from 'firebase/auth';
 import {
   doc,
   getDocFromServer,
@@ -23,6 +28,9 @@ export const db = initializeFirestore(
 );
 
 export const auth = getAuth(app);
+void setPersistence(auth, browserLocalPersistence).catch((error: unknown) => {
+  console.error('Firebase auth persistence could not be enabled:', error);
+});
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 

@@ -1,26 +1,56 @@
-import React, { useState } from 'react';
-import { signInWithPopup } from 'firebase/auth';
+import React, { useEffect, useState } from 'react';
+import { getRedirectResult, signInWithRedirect } from 'firebase/auth';
 import { HardDriveDownload, Lock, Loader2, Smartphone } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
 import { ARTWORK_ASSETS } from '../utils/mediaUtils';
 import { PWAInstallButton } from './PWAInstallButton';
 
+function getAuthErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  const codeValue =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code: unknown }).code)
+      : message;
+  const codeMatch = codeValue.match(/auth\/([a-z0-9-]+)/i);
+  const code = codeMatch?.[1];
+
+  if (code === 'popup-blocked' || code === 'popup-closed-by-user') {
+    return 'Giriş pəncərəsi açılmadı və ya bağlandı. Səhifəni yeniləyin və yenidən cəhd edin.';
+  }
+  if (code === 'unauthorized-domain') {
+    return `Bu domen Firebase-də səlahiyyətli domen kimi əlavə edilməlidir: ${window.location.hostname}`;
+  }
+  if (code === 'operation-not-supported-in-this-environment') {
+    return 'Google giriş bu brauzer mühitində dəstəklənmir. Normal brauzer pəncərəsində yenidən cəhd edin.';
+  }
+  if (code === 'web-storage-unsupported') {
+    return 'Brauzer məlumatların saxlanmasını bloklayır. Gizli rejimini və məzmun bloklayıcılarını yoxlayın.';
+  }
+  if (code === 'network-request-failed') {
+    return 'İnternet əlaqəsi zamanı xəta baş verdi.';
+  }
+  return 'Google ilə daxil olarkən xəta baş verdi. Bir az sonra yenidən cəhd edin.';
+}
+
 export const AuthGate: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getRedirectResult(auth).catch((err: unknown) => {
+      if (err instanceof Error) {
+        setError(getAuthErrorMessage(err));
+      }
+    });
+  }, []);
 
   const handleSignIn = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      setError(
-        err instanceof Error && err.message.includes('popup-closed-by-user')
-          ? 'Giriş pəncərəsi bağlandı. Yenidən cəhd edin.'
-          : 'Google ilə daxil olarkən xəta baş verdi.'
-      );
-    } finally {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err: unknown) {
+      setError(getAuthErrorMessage(err));
       setIsLoading(false);
     }
   };
