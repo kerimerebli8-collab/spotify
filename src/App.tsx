@@ -772,16 +772,35 @@ function MenimMusiqimApp() {
   }
 
   if (anonymousAuthError) {
-    const errorCode = (anonymousAuthError as Error & { code?: string }).code;
+    const errorCode =
+      'code' in anonymousAuthError ? String(anonymousAuthError.code) : 'unknown';
+    const accountCreationBlocked =
+      errorCode === 'auth/operation-not-allowed' ||
+      errorCode === 'auth/admin-restricted-operation';
     return (
       <div className="min-h-screen bg-[#121212] text-white flex items-center justify-center p-6">
         <div className="max-w-lg space-y-4 rounded-2xl border border-white/10 bg-[#181818] p-6">
-          <h1 className="text-xl font-bold">Tətbiqi başlatmaq mümkün olmadı</h1>
+          <h1 className="text-xl font-bold">
+            {accountCreationBlocked
+              ? 'Firebase anonim girişi bloklayır'
+              : 'Tətbiqi başlatmaq mümkün olmadı'}
+          </h1>
           <p className="text-sm text-[#B3B3B3]">
-            {errorCode === 'auth/operation-not-allowed'
-              ? 'Firebase Console-da Authentication → Sign-in method bölməsindən Anonymous girişini aktiv edin.'
-              : 'Firebase bağlantısını yoxlayın və səhifəni yeniləyin.'}
+            {accountCreationBlocked
+              ? 'Firebase Console → Authentication → Sign-in method bölməsində Anonymous provider-i aktiv edin və layihədə yeni hesab yaradılmasına icazə verin.'
+              : `Firebase bağlantısı alınmadı (${errorCode}). Firebase ayarlarını yoxlayın.`}
           </p>
+          <p className="text-sm text-[#B3B3B3]">
+            Firestore istifadə olunursa, Firebase Console → Firestore Database → Rules
+            bölməsində repodakı firestore.rules qaydalarını dərc edin.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="w-full min-h-[44px] rounded-full bg-[#1DB954] hover:bg-[#1ED760] text-black font-semibold text-sm cursor-pointer"
+          >
+            Yenidən yoxla
+          </button>
         </div>
       </div>
     );
