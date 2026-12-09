@@ -883,7 +883,7 @@ function MenimMusiqimApp() {
                     <p className="text-[11px] text-[#B3B3B3] truncate">{user.email}</p>
                   )}
                   <p className="text-[10px] text-[#1DB954] mt-0.5">
-                    {isOnline ? 'Bulud sinxronizasiyası aktiv' : 'Oflayn rejim'}
+                    Məlumatlar bu cihazda saxlanılır
                   </p>
                 </div>
                 <button

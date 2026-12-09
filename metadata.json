@@ -1,6 +1,6 @@
 {
   "name": "Mənim Musiqim",
-  "description": "Şəxsi və məxfi musiqi axını tətbiqi. Öz audio fayllarınızı yükləyin, pleylistlər yaradın, oflayn dinləyin və cihazlar arasında sinxronizasiya edin.",
+  "description": "Hesabsız şəxsi musiqi kitabxanası. Audio fayllarınızı yükləyin, pleylist yaradın və musiqinizi bu cihazda saxlayın.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
