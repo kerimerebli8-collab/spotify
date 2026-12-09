@@ -1,8 +1,8 @@
 import React from 'react';
 import { CheckCircle2, Heart, MoreHorizontal, Pause, Play } from 'lucide-react';
-import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
 import type { Track } from '../types';
 import { formatDuration } from '../utils/mediaUtils';
+import { getTrackGeography } from '../utils/trackGeography';
 import { CoverArt } from './CoverArt';
 
 interface TrackRowProps {
@@ -28,7 +28,7 @@ export const TrackRow: React.FC<TrackRowProps> = ({
   onToggleFavorite,
   onOpenMenu,
 }) => {
-  const geoCountry = WORLD_TRACK_GEO_BY_ID[track.id]?.country;
+  const geoCountry = getTrackGeography(track).country;
 
   return (
     <div

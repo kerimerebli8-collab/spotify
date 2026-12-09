@@ -15,10 +15,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
 import { AI_AUTO_PLAYLIST_IDS } from '../services/localMusicService';
 import type { CollectionView, Playlist, Track } from '../types';
 import { ARTWORK_ASSETS, formatDuration } from '../utils/mediaUtils';
+import { getTrackGeography } from '../utils/trackGeography';
 import { CoverArt } from './CoverArt';
 import { TrackRow } from './TrackRow';
 
@@ -116,7 +116,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
     const q = inlineQuery.trim().toLowerCase();
     if (!q) return tracks;
     return tracks.filter((t) => {
-      const country = WORLD_TRACK_GEO_BY_ID[t.id]?.country || '';
+      const country = getTrackGeography(t).country || '';
       return (
         t.title.toLowerCase().includes(q) ||
         t.artist.toLowerCase().includes(q) ||

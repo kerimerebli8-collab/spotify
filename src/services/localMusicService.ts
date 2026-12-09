@@ -19,6 +19,7 @@ import {
   getAudioBlobOffline,
   saveAudioBlobOffline,
 } from '../utils/offlineAudioDb';
+import { inferTrackGeography } from '../utils/trackGeography';
 
 const STORAGE_KEY = 'menim-musiqim-local-library-v1';
 const CHANGE_EVENT = 'menim-musiqim-library-changed';
@@ -195,12 +196,16 @@ export async function uploadPersonalTrack(
       ? Math.round(input.durationOverride)
       : await readAudioDuration(input.file);
   const timestamp = now();
+  const artist = clamp(input.artist, 140) || 'Şəxsi İfaçı';
+  const geography = inferTrackGeography(artist);
   const track: Track = {
     id,
     ownerId: user.uid,
     title: clamp(input.title, 140) || 'Adsız Mahnı',
-    artist: clamp(input.artist, 140) || 'Şəxsi İfaçı',
+    artist,
     album: clamp(input.album || 'Şəxsi Kolleksiya', 140),
+    country: geography?.country,
+    region: geography?.region,
     duration: Math.max(0, Math.min(86400, duration)),
     mimeType,
     fileSize: input.file.size,
@@ -251,12 +256,16 @@ export async function addYouTubeTrackFromUrl(
   }
 
   const timestamp = now();
+  const artist = clamp(customArtist, 140) || 'YouTube';
+  const geography = inferTrackGeography(artist);
   const track: Track = {
     id: `trk_yt_${videoId}`,
     ownerId: user.uid,
     title: clamp(customTitle, 140) || 'YouTube Mahnısı',
-    artist: clamp(customArtist, 140) || 'YouTube',
+    artist,
     album: 'YouTube',
+    country: geography?.country,
+    region: geography?.region,
     duration: 0,
     mimeType: 'audio/mp4',
     fileSize: 0,
@@ -313,6 +322,11 @@ export async function updateTrackMetadata(
   track.title = clamp(updates.title, 140) || 'Adsız Mahnı';
   track.artist = clamp(updates.artist, 140) || 'Şəxsi İfaçı';
   track.album = clamp(updates.album, 140);
+  if (track.sourceType === 'upload' || track.sourceType === 'youtube') {
+    const geography = inferTrackGeography(track.artist);
+    track.country = geography?.country;
+    track.region = geography?.region;
+  }
   if (updates.coverDataUrl) track.coverDataUrl = clamp(updates.coverDataUrl, 350000);
   if (updates.lyrics !== undefined) track.lyrics = clamp(updates.lyrics, 20000);
   track.updatedAt = now();

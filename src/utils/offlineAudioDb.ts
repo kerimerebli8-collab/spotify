@@ -2,6 +2,13 @@ const DB_NAME = 'menim-musiqim-audio-db';
 const DB_VERSION = 1;
 const STORE_NAME = 'audio_blobs';
 
+export async function requestPersistentStorage(): Promise<boolean> {
+  const storage = navigator.storage;
+  if (!storage?.persist || !storage.persisted) return false;
+  if (await storage.persisted()) return true;
+  return storage.persist();
+}
+
 interface StoredAudioRecord {
   key: string; // `${uid}:${trackId}`
   uid: string;

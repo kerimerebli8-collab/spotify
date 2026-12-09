@@ -10,6 +10,7 @@ import {
   HardDrive,
   Palette,
   RotateCcw,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -35,12 +36,14 @@ interface SettingsViewProps {
   isRightPanelOpen: boolean;
   offlineTrackCount: number;
   offlineCacheBytes: number;
+  storagePersistenceGranted: boolean | null;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onResetSettings: () => void;
   onChangeEqPreset: (preset: EqPresetId) => void;
   onChangeVolume: (vol: number) => void;
   onToggleRightPanel: () => void;
   onClearOfflineCache: () => Promise<void>;
+  onRequestStoragePersistence: () => Promise<void>;
   onBack: () => void;
 }
 
@@ -59,16 +62,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   isRightPanelOpen,
   offlineTrackCount,
   offlineCacheBytes,
+  storagePersistenceGranted,
   onUpdateSettings,
   onResetSettings,
   onChangeEqPreset,
   onChangeVolume,
   onToggleRightPanel,
   onClearOfflineCache,
+  onRequestStoragePersistence,
   onBack,
 }) => {
   const [confirmClearCache, setConfirmClearCache] = useState(false);
   const [isClearingCache, setIsClearingCache] = useState(false);
+  const [isRequestingStoragePersistence, setIsRequestingStoragePersistence] = useState(false);
   const [savedEqStyle, setSavedEqStyle] = useState<EqualizerStyle>(() => {
     if (typeof window === 'undefined') return 'bars';
     const v = window.localStorage.getItem('mm_eq_style');
@@ -679,6 +685,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </button>
               </div>
             ))}
+        </div>
+
+        <div className="rounded-xl bg-[#121212] border border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <ShieldCheck
+              size={20}
+              className={storagePersistenceGranted ? 'text-[#1DB954] shrink-0' : 'text-amber-300 shrink-0'}
+            />
+            <div>
+              <p className="text-xs font-semibold text-white">Kitabxana yaddaşının qorunması</p>
+              <p className="text-[11px] text-[#9A9A9A]">
+                {storagePersistenceGranted === null
+                  ? 'Brauzer yaddaşı yoxlanır...'
+                  : storagePersistenceGranted
+                    ? 'Avtomatik yaddaş təmizlənməsindən qorunur. Brauzer məlumatlarını əl ilə silmək yenə də kitabxananı silə bilər.'
+                    : 'Brauzer daimi yaddaş icazəsi vermədi və ya bu funksiyanı dəstəkləmir.'}
+              </p>
+            </div>
+          </div>
+          {!storagePersistenceGranted && (
+            <button
+              type="button"
+              disabled={isRequestingStoragePersistence}
+              onClick={async () => {
+                setIsRequestingStoragePersistence(true);
+                try {
+                  await onRequestStoragePersistence();
+                } finally {
+                  setIsRequestingStoragePersistence(false);
+                }
+              }}
+              className="min-h-[38px] px-3.5 rounded-lg bg-[#202020] hover:bg-[#2A2A2A] text-xs font-semibold text-white cursor-pointer transition disabled:opacity-60"
+            >
+              {isRequestingStoragePersistence ? 'Yoxlanır...' : 'Yaddaşı qorumağa çalış'}
+            </button>
+          )}
         </div>
       </section>
     </div>

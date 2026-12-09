@@ -18,9 +18,9 @@ import {
   VolumeX,
   Wand2,
 } from 'lucide-react';
-import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
 import type { RepeatMode, ShuffleMode, Track } from '../types';
 import { formatDuration } from '../utils/mediaUtils';
+import { getTrackGeography } from '../utils/trackGeography';
 import { GENRE_LABELS_AZ, getTrackTempoProfile } from '../utils/tempoProfile';
 import { CoverArt } from './CoverArt';
 
@@ -100,7 +100,7 @@ export const DesktopPlayerBar: React.FC<DesktopPlayerBarProps> = ({
   const displayedTime = scrubValue !== null ? scrubValue : currentTime;
   const maxDuration = Math.max(1, duration || track.duration || 1);
   const progressPct = Math.min(100, Math.max(0, (displayedTime / maxDuration) * 100));
-  const country = WORLD_TRACK_GEO_BY_ID[track.id]?.country;
+  const country = getTrackGeography(track).country;
   const tempo = getTrackTempoProfile(track);
   const targetHeight = isRightPanelOpen ? 76 : 92;
 

@@ -1,3 +1,5 @@
+import type { WorldRegionId } from './data/globalHitsCatalog';
+
 export type TabId = 'home' | 'search' | 'library' | 'settings';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type ShuffleMode = 'off' | 'random' | 'smart';
@@ -38,6 +40,8 @@ export interface Track {
   title: string;
   artist: string;
   album?: string;
+  country?: string;
+  region?: WorldRegionId;
   duration: number;
   mimeType: string;
   fileSize: number;

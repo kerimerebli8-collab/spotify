@@ -1,7 +1,7 @@
-import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
 import type { AiCuratedPlaylistInput } from '../services/localMusicService';
 import type { AutoPlaylistType, PlaybackEvent, Track, UserProfile } from '../types';
 import { ARTWORK_ASSETS } from './mediaUtils';
+import { getTrackGeography } from './trackGeography';
 import { getTrackTempoProfile } from './tempoProfile';
 
 export interface CurateAiPlaylistsResponse {
@@ -52,7 +52,7 @@ export function analyzeListeningHabits(
 
   for (const t of tracks) {
     const tempo = getTrackTempoProfile(t);
-    const country = WORLD_TRACK_GEO_BY_ID[t.id]?.country || 'Qlobal';
+    const country = getTrackGeography(t).country || 'Qlobal';
     const weight = (t.playCount || 0) * 2 + (t.isFavorite ? 4 : 0);
     if (weight > 0) {
       artistScores.set(t.artist, (artistScores.get(t.artist) || 0) + weight);
@@ -69,7 +69,7 @@ export function analyzeListeningHabits(
     artistScores.set(ev.artist, (artistScores.get(ev.artist) || 0) + w);
     if (tr) {
       const tempo = getTrackTempoProfile(tr);
-      const country = WORLD_TRACK_GEO_BY_ID[tr.id]?.country || 'Qlobal';
+      const country = getTrackGeography(tr).country || 'Qlobal';
       genreScores.set(tempo.genre, (genreScores.get(tempo.genre) || 0) + w);
       countryScores.set(country, (countryScores.get(country) || 0) + w);
       bpmSum += tempo.bpm * w;
@@ -123,7 +123,7 @@ export function analyzeListeningHabits(
       artist: t.artist,
       genre: tempo.genre,
       bpm: tempo.bpm,
-      country: WORLD_TRACK_GEO_BY_ID[t.id]?.country || 'Qlobal',
+      country: getTrackGeography(t).country || 'Qlobal',
       playCount: t.playCount || 0,
       isFavorite: Boolean(t.isFavorite),
     };

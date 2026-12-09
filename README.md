@@ -14,5 +14,7 @@ audio fayllar brauzerin lokal yaddaşında saxlanır; başqa cihazlara sinxronla
 GitHub Actions avtomatik yayımlayır. Repository **Settings → Pages → Build and
 deployment → GitHub Actions** seçin və dəyişiklikləri `main` branch-ə göndərin.
 
-Brauzerin məlumatlarını silmək kitabxananı da silə bilər; vacib audio faylların
-ehtiyat nüsxəsini saxlayın.
+Tətbiq brauzerdən kitabxana yaddaşını avtomatik təmizlənmədən qorumaq üçün icazə
+istəyir. Bu, ömürlük zəmanət deyil: brauzer məlumatlarını və ya sayt məlumatlarını
+əl ilə silmək, başqa brauzerə/cihaza keçmək kitabxananı itirə bilər. Audio
+fayllar cihazda qalır və GitHub-a yüklənmir.

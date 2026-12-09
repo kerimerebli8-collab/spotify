@@ -15,8 +15,8 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
 import type { Track } from '../types';
+import { getTrackGeography } from '../utils/trackGeography';
 import { CoverArt } from './CoverArt';
 
 interface AiSource {
@@ -136,7 +136,7 @@ export const LyricsModal: React.FC<LyricsModalProps> = ({
     }
   };
 
-  const country = WORLD_TRACK_GEO_BY_ID[track.id]?.country;
+  const country = getTrackGeography(track).country;
   const fontClass =
     fontScale === 'sm'
       ? 'text-sm leading-relaxed'

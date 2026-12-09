@@ -23,7 +23,6 @@ import {
 } from 'lucide-react';
 import {
   WORLD_REGIONS,
-  WORLD_TRACK_GEO_BY_ID,
   type WorldRegionId,
 } from './data/globalHitsCatalog';
 import { GENRE_LABELS_AZ, getTrackTempoProfile } from './utils/tempoProfile';
@@ -91,7 +90,12 @@ import {
   generateAiAutoPlaylists,
 } from './utils/aiPlaylistEngine';
 import { ARTWORK_ASSETS, formatBytes, getTimeGreeting } from './utils/mediaUtils';
-import { deleteAudioBlobOffline, listCachedTrackIds } from './utils/offlineAudioDb';
+import {
+  deleteAudioBlobOffline,
+  listCachedTrackIds,
+  requestPersistentStorage,
+} from './utils/offlineAudioDb';
+import { getTrackGeography } from './utils/trackGeography';
 
 const RENDER_BATCH = 40;
 
@@ -109,6 +113,7 @@ function MenimMusiqimApp() {
   const [playbackHistory, setPlaybackHistory] = useState<PlaybackEvent[]>([]);
   const [cachedIds, setCachedIds] = useState<Set<string>>(new Set());
   const [offlineCacheBytes, setOfflineCacheBytes] = useState(0);
+  const [storagePersistenceGranted, setStoragePersistenceGranted] = useState<boolean | null>(null);
   const [libraryError, setLibraryError] = useState<Error | null>(null);
 
   // Navigation & UI state
@@ -204,10 +209,23 @@ function MenimMusiqimApp() {
     }
   }, [user, cachedIds, refreshOfflineCacheStatus, showToast]);
 
+  const handleRequestStoragePersistence = useCallback(async () => {
+    try {
+      setStoragePersistenceGranted(await requestPersistentStorage());
+    } catch (error) {
+      setLibraryError(error instanceof Error ? error : new Error(String(error)));
+    }
+  }, []);
+
   // Subscribe to the local browser library.
   useEffect(() => {
     void ensureUserProfile(user).catch(setLibraryError);
     void refreshOfflineCacheStatus();
+    void requestPersistentStorage()
+      .then(setStoragePersistenceGranted)
+      .catch((error: unknown) =>
+        setLibraryError(error instanceof Error ? error : new Error(String(error)))
+      );
 
     const reportLibraryError = (error: Error) => setLibraryError(error);
     const unsubProfile = subscribeUserProfile(user.uid, setProfile, reportLibraryError);
@@ -322,7 +340,7 @@ function MenimMusiqimApp() {
   const filteredSearchTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tracks.filter((t) => {
-      const geo = WORLD_TRACK_GEO_BY_ID[t.id];
+      const geo = getTrackGeography(t);
       const matchesText =
         !q ||
         t.title.toLowerCase().includes(q) ||
@@ -350,7 +368,7 @@ function MenimMusiqimApp() {
   const worldRegionCounts = useMemo(() => {
     const counts = new Map<WorldRegionId, number>();
     for (const t of tracks) {
-      const reg = WORLD_TRACK_GEO_BY_ID[t.id]?.region;
+      const reg = getTrackGeography(t).region;
       if (reg) counts.set(reg, (counts.get(reg) || 0) + 1);
     }
     return counts;
@@ -550,9 +568,7 @@ function MenimMusiqimApp() {
   );
 
   const sidebarPlaylists = useMemo(() => {
-    if (sidebarFilter === 'regions') {
-      return playlists.filter((p) => p.id.startsWith('pl_region_') || p.id.startsWith('pl_global_'));
-    }
+    if (sidebarFilter === 'regions') return [];
     if (sidebarFilter === 'playlists') {
       return playlists.filter((p) => !p.id.startsWith('pl_region_'));
     }
@@ -1025,6 +1041,31 @@ function MenimMusiqimApp() {
               </>
             )}
 
+            {sidebarFilter === 'regions' &&
+              WORLD_REGIONS.map((region) => (
+                <button
+                  key={region.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchRegionFilter(region.id);
+                    switchMainTab('search');
+                  }}
+                  className="w-full flex items-center gap-3 p-2 rounded-lg text-left hover:bg-white/[0.05] transition cursor-pointer"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-md bg-gradient-to-br ${region.gradient} flex items-center justify-center`}
+                  >
+                    <Globe2 size={18} style={{ color: region.accentHex }} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-white truncate">{region.shortLabel}</p>
+                    <p className="text-[11px] text-[#9A9A9A] font-mono-nums tabular-nums truncate">
+                      {worldRegionCounts.get(region.id) || 0} mahnı
+                    </p>
+                  </div>
+                </button>
+              ))}
+
             {sidebarPlaylists.map((pl) => (
               <button
                 key={pl.id}
@@ -1432,8 +1473,8 @@ function MenimMusiqimApp() {
                               </h2>
                               <p className="text-xs sm:text-sm text-[#D1D5DB] truncate">
                                 {featuredSpotlightTrack.artist}
-                                {WORLD_TRACK_GEO_BY_ID[featuredSpotlightTrack.id]?.country
-                                  ? ` · ${WORLD_TRACK_GEO_BY_ID[featuredSpotlightTrack.id]?.country}`
+                                {getTrackGeography(featuredSpotlightTrack).country
+                                  ? ` · ${getTrackGeography(featuredSpotlightTrack).country}`
                                   : ''}
                                 {appSettings.showBpmAndGenre && (
                                   <>
@@ -1530,16 +1571,11 @@ function MenimMusiqimApp() {
 
                       <div className="flex md:grid md:grid-cols-4 gap-3 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory">
                         {WORLD_REGIONS.map((region) => {
-                          const regPlaylist = playlists.find((p) => p.id === region.playlistId);
-                          const regTracks = regPlaylist
-                            ? regPlaylist.trackIds
-                                .map((id) => trackById.get(id))
-                                .filter((t): t is Track => Boolean(t))
-                            : tracks.filter((t) => WORLD_TRACK_GEO_BY_ID[t.id]?.region === region.id);
-                          const count = regTracks.length || worldRegionCounts.get(region.id) || 0;
-                          const coverUrl =
-                            regPlaylist?.coverDataUrl ||
-                            ARTWORK_ASSETS.acousticDawn;
+                          const regTracks = tracks.filter(
+                            (track) => getTrackGeography(track).region === region.id
+                          );
+                          const count = regTracks.length;
+                          const coverUrl = ARTWORK_ASSETS.acousticDawn;
 
                           return (
                             <motion.div
@@ -1550,15 +1586,8 @@ function MenimMusiqimApp() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (regPlaylist) {
-                                    openCollection({
-                                      type: 'playlist',
-                                      playlistId: regPlaylist.id,
-                                    });
-                                  } else {
-                                    setSearchRegionFilter(region.id);
-                                    switchMainTab('search');
-                                  }
+                                  setSearchRegionFilter(region.id);
+                                  switchMainTab('search');
                                 }}
                                 className="w-full text-left cursor-pointer space-y-3"
                               >
@@ -2221,12 +2250,14 @@ function MenimMusiqimApp() {
                   isRightPanelOpen={isRightPanelOpen}
                   offlineTrackCount={offlineTracks.length}
                   offlineCacheBytes={offlineCacheBytes}
+                  storagePersistenceGranted={storagePersistenceGranted}
                   onUpdateSettings={handleUpdateAppSettings}
                   onResetSettings={handleResetAppSettings}
                   onChangeEqPreset={player.setEqPreset}
                   onChangeVolume={player.setVolume}
                   onToggleRightPanel={() => setIsRightPanelOpen((p) => !p)}
                   onClearOfflineCache={handleClearOfflineCache}
+                  onRequestStoragePersistence={handleRequestStoragePersistence}
                   onBack={() => switchMainTab('home')}
                 />
               )}

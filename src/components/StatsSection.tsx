@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { WORLD_REGIONS, WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
+import { WORLD_REGIONS } from '../data/globalHitsCatalog';
 import type { PlaybackEvent, Track, UserProfile } from '../types';
 import { formatBytes, formatListeningTime } from '../utils/mediaUtils';
+import { getTrackGeography } from '../utils/trackGeography';
 import { CoverArt } from './CoverArt';
 
 interface StatsSectionProps {
@@ -61,7 +62,7 @@ export const StatsSection: React.FC<StatsSectionProps> = ({
   const regionBreakdown = useMemo(() => {
     const counts = new Map<string, number>();
     for (const t of tracks) {
-      const reg = WORLD_TRACK_GEO_BY_ID[t.id]?.region;
+      const reg = getTrackGeography(t).region;
       if (reg) {
         counts.set(reg, (counts.get(reg) || 0) + 1);
       }

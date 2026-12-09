@@ -5,7 +5,9 @@ export type WorldRegionId =
   | 'india'
   | 'mena_africa'
   | 'europe'
+  | 'north_america'
   | 'latam_brazil'
+  | 'oceania'
   | 'cis_balkans';
 
 export interface CatalogSeedItem {
@@ -79,6 +81,17 @@ export const WORLD_REGIONS: WorldRegionMeta[] = [
     coverQuery: 'Stromae Papaoutai',
   },
   {
+    id: 'north_america',
+    playlistId: 'pl_world_north_america',
+    name: 'Şimali Amerika',
+    shortLabel: 'Şimali Amerika',
+    description: 'ABŞ və Kanadadan pop, rok, hip-hop və digər hitlər',
+    countriesLabel: 'ABŞ · Kanada',
+    gradient: 'from-[#0F766E] via-[#12302E] to-[#141414]',
+    accentHex: '#2DD4BF',
+    coverQuery: 'The Weeknd Blinding Lights',
+  },
+  {
     id: 'latam_brazil',
     playlistId: 'pl_world_latam_br',
     name: 'Latın Amerikası & Braziliya',
@@ -88,6 +101,17 @@ export const WORLD_REGIONS: WorldRegionMeta[] = [
     gradient: 'from-[#9A3412] via-[#34180E] to-[#141414]',
     accentHex: '#FB923C',
     coverQuery: 'Shakira Waka Waka',
+  },
+  {
+    id: 'oceania',
+    playlistId: 'pl_world_oceania',
+    name: 'Avstraliya & Okeaniya',
+    shortLabel: 'Okeaniya',
+    description: 'Avstraliya, Yeni Zelandiya və Okeaniyanın musiqi səhnəsi',
+    countriesLabel: 'Avstraliya · Yeni Zelandiya',
+    gradient: 'from-[#0E7490] via-[#12303A] to-[#141414]',
+    accentHex: '#22D3EE',
+    coverQuery: 'Tame Impala The Less I Know The Better',
   },
   {
     id: 'india',

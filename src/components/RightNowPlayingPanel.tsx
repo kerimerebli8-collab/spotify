@@ -19,10 +19,10 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
 import type { Playlist, ShuffleMode, Track } from '../types';
 import type { EqPresetId } from '../utils/eqPresets';
 import { formatDuration } from '../utils/mediaUtils';
+import { getTrackGeography } from '../utils/trackGeography';
 import { GENRE_LABELS_AZ, getTrackTempoProfile } from '../utils/tempoProfile';
 import { CoverArt } from './CoverArt';
 import { LiveEqualizer } from './LiveEqualizer';
@@ -147,7 +147,7 @@ export const RightNowPlayingPanel: React.FC<RightNowPlayingPanelProps> = ({
   if (!track) return null;
 
   const tempo = getTrackTempoProfile(track);
-  const country = WORLD_TRACK_GEO_BY_ID[track.id]?.country;
+  const country = getTrackGeography(track).country;
 
   const currentIdx = queueTracks.findIndex((q) => q.id === track.id);
   const upcomingTracks =

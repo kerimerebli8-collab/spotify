@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Heart, Loader2, Maximize2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
-import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
 import type { Track } from '../types';
 import { formatDuration } from '../utils/mediaUtils';
+import { getTrackGeography } from '../utils/trackGeography';
 import { CoverArt } from './CoverArt';
 
 interface MiniPlayerProps {
@@ -34,7 +34,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
   if (!track) return null;
 
   const progressPct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-  const country = WORLD_TRACK_GEO_BY_ID[track.id]?.country;
+  const country = getTrackGeography(track).country;
 
   return (
     <motion.div
