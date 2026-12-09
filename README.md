@@ -31,11 +31,12 @@ GitHub Pages deploys the browser/Firebase features. Upload, YouTube resolution,
 AI lyrics, and AI playlists require the Express server and a host that supports
 Node.js; they cannot run on static GitHub Pages.
 
-## Account sign-in
+## Personal app access
 
-The app uses Firebase Email/Password accounts. Users enter their name, Gmail
-address, and password, then verify the Gmail address through Firebase's
-email verification link. Unverified users cannot access the app.
+The app starts a private Firebase anonymous session automatically; it does not
+show sign-in or account-creation screens. The session persists in the browser,
+so data is associated with that browser installation.
 
 In Firebase Console, open **Authentication > Sign-in method** and enable
-**Email/Password**.
+**Anonymous**. Publish the updated `firestore.rules` so authenticated users can
+read and write only their own data.

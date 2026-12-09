@@ -23,12 +23,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+    function isAuthenticatedUser() {
+      return isSignedIn();
     }
 
     function isOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
+      return isAuthenticatedUser() && request.auth.uid == userId;
     }
 
     function isValidOptionalString(data, field, maxLen) {

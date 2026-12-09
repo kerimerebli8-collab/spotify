@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 export const DIRTY_DOZEN_CASES = [
   { name: '1. Cross-user track read', path: '/users/userA/tracks/track1', op: 'get', auth: { uid: 'userB', email_verified: true } },
   { name: '2. Cross-user list query', path: '/users/userA/tracks', op: 'list', auth: { uid: 'userB', email_verified: true } },
-  { name: '3. Unverified email write', path: '/users/userA/tracks/track1', op: 'create', auth: { uid: 'userA', email_verified: false } },
+  { name: '3. Authenticated owner write (including anonymous users)', path: '/users/userA/tracks/track1', op: 'create', auth: { uid: 'userA', email_verified: false } },
   { name: '4. Identity spoofing on create', path: '/users/userA/tracks/track1', op: 'create', payload: { ownerId: 'userB' } },
   { name: '5. OwnerId hijack on update', path: '/users/userA/tracks/track1', op: 'update', payload: { ownerId: 'userB' } },
   { name: '6. Shadow field injection', path: '/users/userA/tracks/track1', op: 'create', payload: { isAdmin: true } },

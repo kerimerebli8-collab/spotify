@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import type { User } from 'firebase/auth';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   BarChart3,
   CheckCircle2,
@@ -12,7 +12,6 @@ import {
   Home,
   Library,
   Loader2,
-  LogOut,
   Music2,
   Pause,
   Play,
@@ -32,7 +31,6 @@ import {
 import { GENRE_LABELS_AZ, getTrackTempoProfile } from './utils/tempoProfile';
 import { auth } from './firebase';
 import { AiPlaylistsSection } from './components/AiPlaylistsSection';
-import { AuthGate } from './components/AuthGate';
 import { CollectionDetailView } from './components/CollectionDetailView';
 import { CoverArt } from './components/CoverArt';
 import { DesktopPlayerBar } from './components/DesktopPlayerBar';
@@ -105,6 +103,8 @@ function MenimMusiqimApp() {
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [anonymousAuthError, setAnonymousAuthError] = useState<Error | null>(null);
+  const anonymousSignInStartedRef = useRef(false);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -209,24 +209,35 @@ function MenimMusiqimApp() {
   // Listen to Firebase Auth state
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
-      if (nextUser && !nextUser.emailVerified) {
-        void signOut(auth);
-        setUser(null);
+      if (nextUser) {
+        setUser(nextUser);
         setAuthReady(true);
         return;
       }
-      setUser(nextUser?.emailVerified ? nextUser : null);
-      setAuthReady(true);
-      if (!nextUser) {
-        setProfile(null);
-        setTracks([]);
-        setPlaylists([]);
-        setTracksLoaded(false);
-        setPlaylistsLoaded(false);
-        setHistoryLoaded(false);
-        setPlaybackHistory([]);
-        setCachedIds(new Set());
-        setCollectionView(null);
+
+      setProfile(null);
+      setTracks([]);
+      setPlaylists([]);
+      setTracksLoaded(false);
+      setPlaylistsLoaded(false);
+      setHistoryLoaded(false);
+      setPlaybackHistory([]);
+      setCachedIds(new Set());
+      setCollectionView(null);
+
+      if (!anonymousSignInStartedRef.current) {
+        anonymousSignInStartedRef.current = true;
+        void signInAnonymously(auth)
+          .then(({ user: anonymousUser }) => {
+            setUser(anonymousUser);
+            setAuthReady(true);
+          })
+          .catch((error: unknown) => {
+            setAnonymousAuthError(
+              error instanceof Error ? error : new Error('Anonymous Firebase sign-in failed')
+            );
+            setAuthReady(true);
+          });
       }
     });
     return () => unsub();
@@ -760,8 +771,24 @@ function MenimMusiqimApp() {
     );
   }
 
+  if (anonymousAuthError) {
+    const errorCode = (anonymousAuthError as Error & { code?: string }).code;
+    return (
+      <div className="min-h-screen bg-[#121212] text-white flex items-center justify-center p-6">
+        <div className="max-w-lg space-y-4 rounded-2xl border border-white/10 bg-[#181818] p-6">
+          <h1 className="text-xl font-bold">Tətbiqi başlatmaq mümkün olmadı</h1>
+          <p className="text-sm text-[#B3B3B3]">
+            {errorCode === 'auth/operation-not-allowed'
+              ? 'Firebase Console-da Authentication → Sign-in method bölməsindən Anonymous girişini aktiv edin.'
+              : 'Firebase bağlantısını yoxlayın və səhifəni yeniləyin.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
-    return <AuthGate />;
+    return null;
   }
 
   const visibleHomeTracks = tracks.slice(0, visibleTrackLimit);
@@ -921,7 +948,9 @@ function MenimMusiqimApp() {
               {user.photoURL ? (
                 <img
                   src={user.photoURL}
-                  alt={user.displayName || 'Profil'}
+                  alt={
+                    user.displayName || (user.isAnonymous ? 'Mənim cihazım' : 'Profil')
+                  }
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -936,9 +965,12 @@ function MenimMusiqimApp() {
               <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[#242424] border border-white/10 shadow-2xl p-3 space-y-1.5 z-50">
                 <div className="pb-2 border-b border-white/10">
                   <p className="text-xs font-semibold text-white truncate">
-                    {user.displayName || 'Şəxsi Hesab'}
+                    {user.displayName ||
+                      (user.isAnonymous ? 'Mənim cihazım' : 'Şəxsi Hesab')}
                   </p>
-                  <p className="text-[11px] text-[#B3B3B3] truncate">{user.email}</p>
+                  {!user.isAnonymous && (
+                    <p className="text-[11px] text-[#B3B3B3] truncate">{user.email}</p>
+                  )}
                   <p className="text-[10px] text-[#1DB954] mt-0.5">
                     {isOnline ? 'Bulud sinxronizasiyası aktiv' : 'Oflayn rejim'}
                   </p>
@@ -953,14 +985,6 @@ function MenimMusiqimApp() {
                 >
                   <Settings size={15} className="text-[#1DB954]" />
                   <span>Ayarlar və Özəlləşdirmə</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void signOut(auth)}
-                  className="w-full min-h-[38px] px-2.5 rounded-lg flex items-center gap-2 text-xs font-medium text-red-400 hover:bg-white/5 cursor-pointer"
-                >
-                  <LogOut size={15} />
-                  <span>Hesabdan çıx</span>
                 </button>
               </div>
             )}
@@ -1245,7 +1269,10 @@ function MenimMusiqimApp() {
                             {user.photoURL ? (
                               <img
                                 src={user.photoURL}
-                                alt={user.displayName || 'Profil'}
+                              alt={
+                                user.displayName ||
+                                (user.isAnonymous ? 'Mənim cihazım' : 'Profil')
+                              }
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover"
                               />
@@ -1260,9 +1287,12 @@ function MenimMusiqimApp() {
                             <div className="absolute right-0 mt-2 w-56 rounded-xl bg-[#242424] border border-white/10 shadow-2xl p-3 space-y-1.5 z-40">
                               <div className="pb-2 border-b border-white/10">
                                 <p className="text-xs font-semibold text-white truncate">
-                                  {user.displayName || 'Şəxsi Hesab'}
+                                  {user.displayName ||
+                                    (user.isAnonymous ? 'Mənim cihazım' : 'Şəxsi Hesab')}
                                 </p>
-                                <p className="text-[11px] text-[#B3B3B3] truncate">{user.email}</p>
+                                {!user.isAnonymous && (
+                                  <p className="text-[11px] text-[#B3B3B3] truncate">{user.email}</p>
+                                )}
                               </div>
                               <PWAInstallButton compact />
                               <button
@@ -1275,14 +1305,6 @@ function MenimMusiqimApp() {
                               >
                                 <Settings size={15} className="text-[#1DB954]" />
                                 <span>Ayarlar və Özəlləşdirmə</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void signOut(auth)}
-                                className="w-full min-h-[40px] px-2.5 rounded-lg flex items-center gap-2 text-xs font-medium text-red-400 hover:bg-white/5 cursor-pointer"
-                              >
-                                <LogOut size={15} />
-                                <span>Hesabdan çıx</span>
                               </button>
                             </div>
                           )}
