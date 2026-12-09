@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  reload,
+  sendEmailVerification,
   signInWithEmailAndPassword,
+  signOut,
   updateProfile,
 } from 'firebase/auth';
 import { HardDriveDownload, Lock, Loader2, Smartphone } from 'lucide-react';
@@ -36,15 +39,15 @@ function getAuthErrorMessage(error: unknown): string {
   const codeMatch = codeValue.match(/auth\/([a-z0-9-]+)/i);
   const code = codeMatch?.[1];
 
-  if (code === 'email-already-in-use') return 'Bu ad artıq istifadə olunur. Başqa istifadəçi ad seçin.';
+  if (code === 'email-already-in-use') return 'Bu Gmail ünvanı artıq istifadə olunur.';
   if (code === 'invalid-credential' || code === 'wrong-password' || code === 'user-not-found') {
-    return 'İstifadəçi adı və ya şifrə yanlışdır.';
+    return 'Gmail ünvanı və ya şifrə yanlışdır.';
   }
   if (code === 'weak-password') return 'Şifrəniz ən azı 10 simvol olmalıdır.';
   if (code === 'operation-not-allowed') {
     return 'Firebase-də Email/Password giriş üsulu aktiv edilməyib.';
   }
-  if (code === 'invalid-email') return 'İstifadəçi adını düzgün yazın.';
+  if (code === 'invalid-email') return 'Gmail ünvanını düzgün yazın.';
   if (code === 'network-request-failed') {
     return 'İnternet əlaqəsi zamanı xəta baş verdi.';
   }
@@ -54,35 +57,58 @@ function getAuthErrorMessage(error: unknown): string {
 
 export const AuthGate: React.FC = () => {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [username, setUsername] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [verificationSent, setVerificationSent] = useState(false);
 
   const handleSubmit = async () => {
-    const normalizedUsername = normalizeUsername(username);
-    if (normalizedUsername.length < 3) {
-      setError('İstifadəçi adı ən azı 3 simvol olmalıdır.');
+    const normalizedName = normalizeUsername(name);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (mode === 'signup' && normalizedName.length < 3) {
+      setError('Adınız ən azı 3 simvol olmalıdır.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Düzgün Gmail ünvanı yazın.');
       return;
     }
     if (password.length < 10) {
       setError('Şifrə ən azı 10 simvol olmalıdır.');
       return;
     }
-    if (password.toLowerCase().includes(normalizedUsername) || COMMON_PASSWORDS.has(password.toLowerCase())) {
-      setError('Bu şifrə çox asandır. İstifadəçi adından və adi sözlərdən istifadə etməyin.');
+    if (
+      mode === 'signup' &&
+      ((normalizedName && password.toLowerCase().includes(normalizedName)) ||
+        COMMON_PASSWORDS.has(password.toLowerCase()))
+    ) {
+      setError('Bu şifrə çox asandır. Adınızdan və adi sözlərdən istifadə etməyin.');
       return;
     }
 
     setIsLoading(true);
     setError(null);
     try {
-      const email = `${normalizedUsername}@menimmusiqim.local`;
       if (mode === 'signup') {
-        const result = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(result.user, { displayName: normalizedUsername });
+        const result = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+        await updateProfile(result.user, { displayName: name.trim() });
+        await sendEmailVerification(result.user, {
+          url: `${window.location.origin}${window.location.pathname}`,
+          handleCodeInApp: true,
+        });
+        await signOut(auth);
+        setVerificationSent(true);
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
+        const result = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+        await reload(result.user);
+        if (!result.user.emailVerified) {
+          await signOut(auth);
+          setError('Gmail ünvanınız hələ təsdiqlənməyib. Gələn linkə toxunun.');
+          setVerificationSent(true);
+          return;
+        }
       }
     } catch (err: unknown) {
       setError(getAuthErrorMessage(err));
@@ -169,6 +195,15 @@ export const AuthGate: React.FC = () => {
           </p>
         )}
 
+        {verificationSent && (
+          <div className="rounded-xl bg-[#1DB954]/10 border border-[#1DB954]/30 px-4 py-3 space-y-2">
+            <p className="text-sm text-[#DDF8E8]">
+              Təsdiqləmə linki Gmail ünvanınıza göndərildi. Gmaili açıb linkə toxunun,
+              sonra həmin brauzerdən yenidən daxil olun.
+            </p>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-2 rounded-full bg-[#181818] p-1">
           <button
             type="button"
@@ -187,11 +222,21 @@ export const AuthGate: React.FC = () => {
         </div>
 
         <div className="space-y-3">
+          {mode === 'signup' && (
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="name"
+              placeholder="Adınız"
+              className="w-full h-[52px] rounded-xl bg-[#181818] border border-white/10 px-4 text-white outline-none focus:border-[#1DB954]"
+            />
+          )}
           <input
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            autoComplete="username"
-            placeholder="İstifadəçi adı"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            type="email"
+            autoComplete="email"
+            placeholder="Gmail ünvanı"
             className="w-full h-[52px] rounded-xl bg-[#181818] border border-white/10 px-4 text-white outline-none focus:border-[#1DB954]"
           />
           <input

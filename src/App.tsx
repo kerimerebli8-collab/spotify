@@ -209,7 +209,13 @@ function MenimMusiqimApp() {
   // Listen to Firebase Auth state
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
+      if (nextUser && !nextUser.emailVerified) {
+        void signOut(auth);
+        setUser(null);
+        setAuthReady(true);
+        return;
+      }
+      setUser(nextUser?.emailVerified ? nextUser : null);
       setAuthReady(true);
       if (!nextUser) {
         setProfile(null);

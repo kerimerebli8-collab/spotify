@@ -33,8 +33,9 @@ Node.js; they cannot run on static GitHub Pages.
 
 ## Account sign-in
 
-The app uses local Firebase accounts with a unique username and password.
-Usernames are normalized and duplicate usernames are rejected by Firebase.
+The app uses Firebase Email/Password accounts. Users enter their name, Gmail
+address, and password, then verify the Gmail address through Firebase's
+email verification link. Unverified users cannot access the app.
 
 In Firebase Console, open **Authentication > Sign-in method** and enable
 **Email/Password**.
