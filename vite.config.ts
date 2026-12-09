@@ -6,7 +6,9 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const base = process.env.GITHUB_PAGES === 'true' ? '/spotify/' : '/';
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -20,36 +22,36 @@ export default defineConfig(() => {
           'pwa-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: 'Mənim Musiqim',
           short_name: 'Musiqim',
           description: 'Şəxsi və məxfi musiqi axını tətbiqi.',
           theme_color: '#121212',
           background_color: '#121212',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           icons: [
             {
-              src: '/assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png',
+              src: `${base}assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png`,
               sizes: '1254x1254',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png',
+              src: `${base}assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png`,
               sizes: '1254x1254',
               type: 'image/png',
               purpose: 'maskable',
             },
             {
-              src: '/pwa-192x192.png',
+              src: `${base}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${base}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',

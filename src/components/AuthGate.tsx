@@ -38,7 +38,7 @@ export const AuthGate: React.FC = () => {
       <header className="relative z-10 flex items-center justify-between max-w-4xl w-full mx-auto">
         <div className="flex items-center gap-3">
           <img
-            src="/assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png"
+            src={ARTWORK_ASSETS.appIcon}
             alt="Mənim Musiqim loqosu"
             className="w-10 h-10 rounded-xl object-cover bg-black ring-1 ring-white/15 shadow-lg"
           />

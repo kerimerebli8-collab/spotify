@@ -783,7 +783,7 @@ function MenimMusiqimApp() {
             className="flex items-center gap-2.5 cursor-pointer group"
           >
             <img
-              src="/assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png"
+              src={ARTWORK_ASSETS.appIcon}
               alt="Mənim Musiqim loqosu"
               className="w-9 h-9 rounded-lg object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-[0_4px_14px_rgba(0,0,0,0.5)] group-hover:ring-[#1DB954]/60 transition"
             />
@@ -1190,7 +1190,7 @@ function MenimMusiqimApp() {
                     <header className="flex md:hidden items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
-                          src="/assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png"
+                          src={ARTWORK_ASSETS.appIcon}
                           alt="Mənim Musiqim loqosu"
                           className="w-10 h-10 rounded-xl object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-md"
                         />

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy, Download, Link2, Loader2, Share2, X } from 'lucide-react';
 import type { Track } from '../types';
-import { formatDuration } from '../utils/mediaUtils';
+import { ARTWORK_ASSETS, formatDuration } from '../utils/mediaUtils';
 import { GENRE_LABELS_AZ, getTrackTempoProfile } from '../utils/tempoProfile';
 import { CoverArt } from './CoverArt';
 
@@ -150,7 +150,7 @@ async function renderShareCardPng(
   ctx.fillRect(textX, footerY - 46, artSize, 1.5);
 
   const logoImg = await loadImageSafe(
-    '/assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png'
+    ARTWORK_ASSETS.appIcon
   );
   if (logoImg) {
     ctx.save();
@@ -341,7 +341,7 @@ export const ShareTrackModal: React.FC<ShareTrackModalProps> = ({
               <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs text-[#B3B3B3]">
                 <span className="inline-flex items-center gap-2 font-semibold text-white">
                   <img
-                    src="/assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png"
+                    src={ARTWORK_ASSETS.appIcon}
                     alt=""
                     aria-hidden="true"
                     className="w-5 h-5 rounded object-cover bg-black ring-1 ring-white/15"

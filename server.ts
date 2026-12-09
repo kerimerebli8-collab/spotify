@@ -10,7 +10,7 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const ROOT_DIR = process.cwd();
 const AUDIO_STORAGE_DIR = path.join(ROOT_DIR, 'data', 'audio');
 const CATALOG_CACHE_PATH = path.join(ROOT_DIR, 'data', 'catalog_cache.json');
