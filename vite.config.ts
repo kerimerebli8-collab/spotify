@@ -94,57 +94,10 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'classic',
         },
       }),
-      // When HMR is disabled (AI Studio preview), vite-plugin-pwa's default dev script calls
-      // import.meta.hot.send(), throwing Vite's SendBeforeConnectError. Replace that tag with
-      // direct service worker registration and serve /registerSW.js directly.
-      (() => {
-        let hmrDisabled = false;
-        return {
-          name: 'pwa-dev-sw-no-hmr',
-          apply: 'serve' as const,
-          configResolved(config: { server?: { hmr?: unknown } }) {
-            hmrDisabled = config.server?.hmr === false || process.env.DISABLE_HMR === 'true';
-          },
-          configureServer(server: {
-            middlewares: {
-              use: (
-                fn: (
-                  req: { url?: string },
-                  res: { statusCode: number; setHeader: (k: string, v: string) => void; end: (body: string) => void },
-                  next: () => void,
-                ) => void,
-              ) => void;
-            };
-          }) {
-            if (!hmrDisabled) return;
-            server.middlewares.use((req, res, next) => {
-              if (req.url === '/registerSW.js') {
-                res.statusCode = 200;
-                res.setHeader('Content-Type', 'application/javascript');
-                res.end(
-                  "if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/dev-sw.js?dev-sw',{scope:'/',type:'classic'}).catch(()=>{});});}",
-                );
-                return;
-              }
-              next();
-            });
-          },
-          transformIndexHtml: {
-            order: 'post' as const,
-            handler(html: string) {
-              if (!hmrDisabled) return html;
-              return html.replace(
-                /<script id="vite-plugin-pwa:register-dev-sw"[\s\S]*?<\/script>/,
-                `<script id="vite-plugin-pwa:register-dev-sw">\nif ('serviceWorker' in navigator) {\n  window.addEventListener('load', () => {\n    navigator.serviceWorker.register('/dev-sw.js?dev-sw', { scope: '/', type: 'classic' }).catch(() => {});\n  });\n}\n</script>`,
-              );
-            },
-          },
-        };
-      })(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

@@ -27,9 +27,7 @@ export class ErrorBoundary extends React.Component<
       try {
         const parsed = JSON.parse(this.state.message) as { error?: string; operationType?: string };
         if (parsed?.error) {
-          friendly = parsed.error.includes('permission-denied')
-            ? 'Firebase Firestore qaydaları yenilənməlidir. firestore.rules faylındakı qaydaları Firebase Console → Firestore Database → Rules bölməsində dərc edin.'
-            : `Məlumat sinxronizasiya xətası (${parsed.operationType || 'firebase'}): ${parsed.error}`;
+          friendly = `Cihazdakı kitabxana xətası: ${parsed.error}`;
         }
       } catch {
         // non-JSON error message

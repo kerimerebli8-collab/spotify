@@ -1,10 +1,25 @@
-import type { Timestamp } from 'firebase/firestore';
-
 export type TabId = 'home' | 'search' | 'library' | 'settings';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type ShuffleMode = 'off' | 'random' | 'smart';
 export type LibrarySection = 'songs' | 'playlists' | 'favorites' | 'offline';
 export type TrackSourceType = 'upload' | 'youtube' | 'catalog';
+export type LocalTimestamp = string | null;
+
+export interface LocalUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  isAnonymous: true;
+}
+
+export const LOCAL_USER: LocalUser = {
+  uid: 'personal-device',
+  email: null,
+  displayName: 'Mənim cihazım',
+  photoURL: null,
+  isAnonymous: true,
+};
 
 export interface UserProfile {
   uid: string;
@@ -13,8 +28,8 @@ export interface UserProfile {
   photoUrl?: string;
   totalListeningSeconds: number;
   totalPlays: number;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: LocalTimestamp;
+  updatedAt: LocalTimestamp;
 }
 
 export interface Track {
@@ -34,9 +49,9 @@ export interface Track {
   lyrics?: string;
   isFavorite: boolean;
   playCount: number;
-  lastPlayedAt?: Timestamp | null;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  lastPlayedAt?: LocalTimestamp;
+  createdAt: LocalTimestamp;
+  updatedAt: LocalTimestamp;
 }
 
 export type AutoPlaylistType = 'weekly_discovery' | 'frequently_played' | 'taste_mix';
@@ -49,8 +64,8 @@ export interface Playlist {
   coverDataUrl?: string;
   trackIds: string[];
   autoType?: AutoPlaylistType;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: LocalTimestamp;
+  updatedAt: LocalTimestamp;
 }
 
 export interface PlaybackEvent {
@@ -61,7 +76,7 @@ export interface PlaybackEvent {
   artist: string;
   listenedSeconds: number;
   dayKey: string;
-  playedAt: Timestamp | null;
+  playedAt: LocalTimestamp;
 }
 
 export type CollectionView =

@@ -1,5 +1,5 @@
 import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
-import type { AiCuratedPlaylistInput } from '../services/musicService';
+import type { AiCuratedPlaylistInput } from '../services/localMusicService';
 import type { AutoPlaylistType, PlaybackEvent, Track, UserProfile } from '../types';
 import { ARTWORK_ASSETS } from './mediaUtils';
 import { getTrackTempoProfile } from './tempoProfile';
@@ -176,50 +176,57 @@ export async function generateAiAutoPlaylists(
   profile: UserProfile | null,
   forceRefresh = false
 ): Promise<AiCuratedPlaylistInput[]> {
-  const { habitSummary, habitHash, compactCatalog } = analyzeListeningHabits(
+  analyzeListeningHabits(
     tracks,
     playbackHistory,
     profile
   );
-
-  const resp = await fetch('/api/playlists/ai-curate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      habitSummary,
-      habitHash,
-      catalog: compactCatalog,
-      forceRefresh,
-    }),
-  });
-
-  const payload = (await resp.json().catch(() => ({}))) as Partial<CurateAiPlaylistsResponse> & {
-    error?: string;
-  };
-
-  if (!resp.ok || !Array.isArray(payload.playlists)) {
-    throw new Error(payload.error || 'AI pleylistləri yaratmaq mümkün olmadı.');
+  void forceRefresh;
+  const historyCounts = new Map<string, number>();
+  for (const event of playbackHistory) {
+    historyCounts.set(event.trackId, (historyCounts.get(event.trackId) || 0) + event.listenedSeconds);
   }
-
-  const trackById = new Map(tracks.map((t) => [t.id, t]));
+  const favorites = tracks.filter((track) => track.isFavorite);
+  const mostPlayed = [...tracks].sort(
+    (a, b) =>
+      (historyCounts.get(b.id) || b.playCount) - (historyCounts.get(a.id) || a.playCount)
+  );
+  const leastPlayed = [...tracks].sort(
+    (a, b) =>
+      (historyCounts.get(a.id) || a.playCount) - (historyCounts.get(b.id) || b.playCount)
+  );
   const fallbackCoverByType: Record<AutoPlaylistType, string> = {
     weekly_discovery: ARTWORK_ASSETS.acousticDawn,
     frequently_played: ARTWORK_ASSETS.favorites,
     taste_mix: ARTWORK_ASSETS.nightDrive,
   };
+  const chooseCover = (rows: Track[], fallback: string) =>
+    rows.find((track) => track.coverDataUrl)?.coverDataUrl || fallback;
 
-  return payload.playlists.map((item) => {
-    const firstWithCover = item.trackIds
-      .map((id) => trackById.get(id))
-      .find((t) => Boolean(t?.coverDataUrl));
-
-    return {
-      id: item.id,
-      autoType: item.autoType,
-      name: item.name,
-      description: item.description,
-      coverDataUrl: firstWithCover?.coverDataUrl || fallbackCoverByType[item.autoType],
-      trackIds: item.trackIds,
-    };
-  });
+  return [
+    {
+      id: 'pl_ai_weekly_discoveries',
+      autoType: 'weekly_discovery',
+      name: 'Həftəlik Kəşflər',
+      description: 'Az dinlədiyiniz mahnılardan seçilən yerli kəşf siyahısı',
+      coverDataUrl: chooseCover(leastPlayed, fallbackCoverByType.weekly_discovery),
+      trackIds: leastPlayed.slice(0, 30).map((track) => track.id),
+    },
+    {
+      id: 'pl_ai_frequently_played',
+      autoType: 'frequently_played',
+      name: 'Tez-tez Dinlənənlər',
+      description: 'Ən çox dinlədiyiniz mahnılar',
+      coverDataUrl: chooseCover(mostPlayed, fallbackCoverByType.frequently_played),
+      trackIds: mostPlayed.slice(0, 30).map((track) => track.id),
+    },
+    {
+      id: 'pl_ai_taste_mix',
+      autoType: 'taste_mix',
+      name: 'Mənim Seçimim',
+      description: 'Sevimliləriniz və dinləmə tarixçənizə əsaslanan qarışıq',
+      coverDataUrl: chooseCover(favorites, fallbackCoverByType.taste_mix),
+      trackIds: [...new Set([...favorites, ...mostPlayed].map((track) => track.id))].slice(0, 30),
+    },
+  ];
 }

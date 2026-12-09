@@ -107,33 +107,12 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || activeBottomDrawer !== 'lyrics' || !track || lyricsLines !== null) return;
-    let cancelled = false;
-    setLyricsLoading(true);
-    fetch(
-      `/api/catalog/lyrics?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(
-        track.title
-      )}`
-    )
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { plainLyrics?: string | null } | null) => {
-        if (cancelled) return;
-        const lines = data?.plainLyrics
-          ? data.plainLyrics
-              .split('\n')
-              .map((l) => l.trim())
-              .filter(Boolean)
-          : [];
-        setLyricsLines(lines);
-      })
-      .catch(() => {
-        if (!cancelled) setLyricsLines([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLyricsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    const lines = track.lyrics
+      ?.split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    setLyricsLines(lines?.length ? lines : []);
+    setLyricsLoading(false);
   }, [isOpen, activeBottomDrawer, track, lyricsLines]);
 
   if (!track) return null;

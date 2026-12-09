@@ -67,55 +67,15 @@ export const LyricsModal: React.FC<LyricsModalProps> = ({
       targetTrack: Track,
       options?: { titleOverride?: string; artistOverride?: string; forceRefresh?: boolean }
     ) => {
-      setIsLoading(true);
       setErrorMsg(null);
       setSources([]);
-
-      const country = WORLD_TRACK_GEO_BY_ID[targetTrack.id]?.country || '';
       const queryTitle = (options?.titleOverride ?? targetTrack.title).trim();
-      const queryArtist = (options?.artistOverride ?? targetTrack.artist).trim();
-
-      try {
-        const resp = await fetch('/api/lyrics/ai', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: queryTitle,
-            artist: queryArtist,
-            album: targetTrack.album || '',
-            country,
-            forceRefresh: Boolean(options?.forceRefresh),
-          }),
-        });
-
-        const data = (await resp.json().catch(() => ({}))) as {
-          found?: boolean;
-          lyrics?: string | null;
-          sources?: AiSource[];
-          error?: string;
-        };
-
-        if (!resp.ok) {
-          throw new Error(data.error || 'AI vasitəsilə sözlər tapıla bilmədi.');
-        }
-
-        setSources(Array.isArray(data.sources) ? data.sources : []);
-
-        if (data.found && data.lyrics) {
-          setLyricsText(data.lyrics);
-          setOrigin('ai');
-        } else {
-          setLyricsText('');
-          setOrigin('none');
-        }
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : 'Mahnı sözləri alınarkən xəta baş verdi.';
-        setErrorMsg(msg);
-        setLyricsText('');
-        setOrigin('none');
-      } finally {
-        setIsLoading(false);
+      const savedLyrics = targetTrack.lyrics?.trim() || '';
+      setLyricsText(savedLyrics);
+      setOrigin(savedLyrics ? 'metadata' : 'none');
+      setIsLoading(false);
+      if (!savedLyrics) {
+        setErrorMsg(`“${queryTitle}” üçün sözlər yoxdur. Onları redaktə bölməsində özünüz əlavə edin.`);
       }
     },
     []

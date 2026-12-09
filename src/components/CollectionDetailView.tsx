@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { WORLD_TRACK_GEO_BY_ID } from '../data/globalHitsCatalog';
-import { AI_AUTO_PLAYLIST_IDS } from '../services/musicService';
+import { AI_AUTO_PLAYLIST_IDS } from '../services/localMusicService';
 import type { CollectionView, Playlist, Track } from '../types';
 import { ARTWORK_ASSETS, formatDuration } from '../utils/mediaUtils';
 import { CoverArt } from './CoverArt';

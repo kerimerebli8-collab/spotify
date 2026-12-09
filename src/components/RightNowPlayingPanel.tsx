@@ -134,38 +134,8 @@ export const RightNowPlayingPanel: React.FC<RightNowPlayingPanelProps> = ({
       return;
     }
 
-    let cancelled = false;
-    setLyricsLoading(true);
     setLyricsLines(null);
-
-    fetch(
-      `/api/catalog/lyrics?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(
-        track.title
-      )}`
-    )
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { plainLyrics?: string | null } | null) => {
-        if (cancelled) return;
-        if (data?.plainLyrics) {
-          const lines = data.plainLyrics
-            .split('\n')
-            .map((l) => l.trim())
-            .filter(Boolean);
-          setLyricsLines(lines.length > 0 ? lines : null);
-        } else {
-          setLyricsLines(null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLyricsLines(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLyricsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    setLyricsLoading(false);
   }, [track?.id, track?.artist, track?.title, track?.lyrics, showLyricsPreview]);
 
   const filteredPlaylists = useMemo(() => {

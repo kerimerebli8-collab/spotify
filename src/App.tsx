@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
-import type { User } from 'firebase/auth';
-import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   BarChart3,
   CheckCircle2,
@@ -29,7 +27,7 @@ import {
   type WorldRegionId,
 } from './data/globalHitsCatalog';
 import { GENRE_LABELS_AZ, getTrackTempoProfile } from './utils/tempoProfile';
-import { auth } from './firebase';
+import { LOCAL_USER } from './types';
 import { AiPlaylistsSection } from './components/AiPlaylistsSection';
 import { CollectionDetailView } from './components/CollectionDetailView';
 import { CoverArt } from './components/CoverArt';
@@ -61,7 +59,6 @@ import {
   recordPlaybackStats,
   removeTrackOfflineCache,
   renamePlaylist,
-  seedGlobalHitsAndYouTubeTracks,
   subscribePlaybackHistory,
   subscribePlaylists,
   subscribeTracks,
@@ -72,7 +69,7 @@ import {
   updateTrackMetadata,
   uploadPersonalTrack,
   upsertAiAutoPlaylists,
-} from './services/musicService';
+} from './services/localMusicService';
 import type {
   CollectionView,
   LibrarySection,
@@ -101,10 +98,7 @@ const RENDER_BATCH = 40;
 function MenimMusiqimApp() {
   const isOnline = useOnlineStatus();
 
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [anonymousAuthError, setAnonymousAuthError] = useState<Error | null>(null);
-  const anonymousSignInStartedRef = useRef(false);
+  const user = LOCAL_USER;
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -115,7 +109,7 @@ function MenimMusiqimApp() {
   const [playbackHistory, setPlaybackHistory] = useState<PlaybackEvent[]>([]);
   const [cachedIds, setCachedIds] = useState<Set<string>>(new Set());
   const [offlineCacheBytes, setOfflineCacheBytes] = useState(0);
-  const [firestoreError, setFirestoreError] = useState<Error | null>(null);
+  const [libraryError, setLibraryError] = useState<Error | null>(null);
 
   // Navigation & UI state
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -191,72 +185,39 @@ function MenimMusiqimApp() {
       const { ids, totalBytes } = await listCachedTrackIds(user.uid);
       setCachedIds(ids);
       setOfflineCacheBytes(totalBytes);
-    } catch {
-      // ignore indexedDB read edge errors
+    } catch (error) {
+      setLibraryError(error instanceof Error ? error : new Error(String(error)));
     }
   }, [user]);
 
   const handleClearOfflineCache = useCallback(async () => {
     if (!user) return;
-    const ids = Array.from(cachedIds);
-    for (const trackId of ids) {
-      await deleteAudioBlobOffline(user.uid, trackId);
+    try {
+      const ids = Array.from(cachedIds);
+      for (const trackId of ids) {
+        await deleteAudioBlobOffline(user.uid, trackId);
+      }
+      await refreshOfflineCacheStatus();
+      showToast('Cihazdakı oflayn keş yaddaşı təmizləndi');
+    } catch (error) {
+      setLibraryError(error instanceof Error ? error : new Error(String(error)));
     }
-    await refreshOfflineCacheStatus();
-    showToast('Cihazdakı oflayn keş yaddaşı təmizləndi');
   }, [user, cachedIds, refreshOfflineCacheStatus, showToast]);
 
-  // Listen to Firebase Auth state
+  // Subscribe to the local browser library.
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (nextUser) => {
-      if (nextUser) {
-        setUser(nextUser);
-        setAuthReady(true);
-        return;
-      }
-
-      setProfile(null);
-      setTracks([]);
-      setPlaylists([]);
-      setTracksLoaded(false);
-      setPlaylistsLoaded(false);
-      setHistoryLoaded(false);
-      setPlaybackHistory([]);
-      setCachedIds(new Set());
-      setCollectionView(null);
-
-      if (!anonymousSignInStartedRef.current) {
-        anonymousSignInStartedRef.current = true;
-        void signInAnonymously(auth)
-          .then(({ user: anonymousUser }) => {
-            setUser(anonymousUser);
-            setAuthReady(true);
-          })
-          .catch((error: unknown) => {
-            setAnonymousAuthError(
-              error instanceof Error ? error : new Error('Anonymous Firebase sign-in failed')
-            );
-            setAuthReady(true);
-          });
-      }
-    });
-    return () => unsub();
-  }, []);
-
-  // Subscribe to private Firestore collections when authenticated
-  useEffect(() => {
-    if (!user) return;
-    void ensureUserProfile(user).catch((err) => setFirestoreError(err as Error));
+    void ensureUserProfile(user).catch(setLibraryError);
     void refreshOfflineCacheStatus();
 
-    const unsubProfile = subscribeUserProfile(user.uid, setProfile, setFirestoreError);
+    const reportLibraryError = (error: Error) => setLibraryError(error);
+    const unsubProfile = subscribeUserProfile(user.uid, setProfile, reportLibraryError);
     const unsubTracks = subscribeTracks(
       user.uid,
       (rows) => {
         setTracks(rows);
         setTracksLoaded(true);
       },
-      setFirestoreError
+      reportLibraryError
     );
     const unsubPlaylists = subscribePlaylists(
       user.uid,
@@ -264,7 +225,7 @@ function MenimMusiqimApp() {
         setPlaylists(rows);
         setPlaylistsLoaded(true);
       },
-      setFirestoreError
+      reportLibraryError
     );
     const unsubHistory = subscribePlaybackHistory(
       user.uid,
@@ -272,7 +233,7 @@ function MenimMusiqimApp() {
         setPlaybackHistory(rows);
         setHistoryLoaded(true);
       },
-      setFirestoreError
+      reportLibraryError
     );
 
     return () => {
@@ -283,32 +244,12 @@ function MenimMusiqimApp() {
     };
   }, [user, refreshOfflineCacheStatus]);
 
-  // Seed the 4 user YouTube songs + 115 global hits + 220+ world country songs (339+ total)
-  useEffect(() => {
-    if (!user || !tracksLoaded || !playlistsLoaded) return;
-    const seedKey = `mm_global_catalog_v3_${user.uid}`;
-    if (localStorage.getItem(seedKey)) return;
-
-    const existingTrackIds = new Set(tracks.map((t) => t.id));
-    const existingPlaylistIds = new Set(playlists.map((p) => p.id));
-
-    localStorage.setItem(seedKey, '1');
-    void seedGlobalHitsAndYouTubeTracks(user, existingTrackIds, existingPlaylistIds)
-      .then((addedCount) => {
-        if (addedCount > 0) {
-          showToast(`${addedCount} yeni dünya və ölkə mahnısı əlavə edildi`);
-        }
-      })
-      .catch((err) => {
-        localStorage.removeItem(seedKey);
-        setFirestoreError(err as Error);
-      });
-  }, [user, tracksLoaded, playlistsLoaded, tracks, playlists, showToast]);
-
   const handleRecordPlayback = useCallback(
     (track: Track, listenedSeconds: number) => {
       if (!user) return;
-      void recordPlaybackStats(user.uid, track, listenedSeconds).catch(() => {});
+      void recordPlaybackStats(user.uid, track, listenedSeconds).catch((error: unknown) =>
+        setLibraryError(error instanceof Error ? error : new Error(String(error)))
+      );
     },
     [user]
   );
@@ -759,56 +700,7 @@ function MenimMusiqimApp() {
     }
   }, [aiLastSyncedAt]);
 
-  if (firestoreError) {
-    throw firestoreError;
-  }
-
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-[#121212] flex items-center justify-center">
-        <Loader2 size={32} className="animate-spin text-[#1DB954]" />
-      </div>
-    );
-  }
-
-  if (anonymousAuthError) {
-    const errorCode =
-      'code' in anonymousAuthError ? String(anonymousAuthError.code) : 'unknown';
-    const accountCreationBlocked =
-      errorCode === 'auth/operation-not-allowed' ||
-      errorCode === 'auth/admin-restricted-operation';
-    return (
-      <div className="min-h-screen bg-[#121212] text-white flex items-center justify-center p-6">
-        <div className="max-w-lg space-y-4 rounded-2xl border border-white/10 bg-[#181818] p-6">
-          <h1 className="text-xl font-bold">
-            {accountCreationBlocked
-              ? 'Firebase anonim girişi bloklayır'
-              : 'Tətbiqi başlatmaq mümkün olmadı'}
-          </h1>
-          <p className="text-sm text-[#B3B3B3]">
-            {accountCreationBlocked
-              ? 'Firebase Console → Authentication → Sign-in method bölməsində Anonymous provider-i aktiv edin və layihədə yeni hesab yaradılmasına icazə verin.'
-              : `Firebase bağlantısı alınmadı (${errorCode}). Firebase ayarlarını yoxlayın.`}
-          </p>
-          <p className="text-sm text-[#B3B3B3]">
-            Firestore istifadə olunursa, Firebase Console → Firestore Database → Rules
-            bölməsində repodakı firestore.rules qaydalarını dərc edin.
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="w-full min-h-[44px] rounded-full bg-[#1DB954] hover:bg-[#1ED760] text-black font-semibold text-sm cursor-pointer"
-          >
-            Yenidən yoxla
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return null;
-  }
+  if (libraryError) throw libraryError;
 
   const visibleHomeTracks = tracks.slice(0, visibleTrackLimit);
   const currentContextTitle = collectionView
@@ -1647,7 +1539,7 @@ function MenimMusiqimApp() {
                           const count = regTracks.length || worldRegionCounts.get(region.id) || 0;
                           const coverUrl =
                             regPlaylist?.coverDataUrl ||
-                            `/api/catalog/artwork?q=${encodeURIComponent(region.coverQuery)}`;
+                            ARTWORK_ASSETS.acousticDawn;
 
                           return (
                             <motion.div

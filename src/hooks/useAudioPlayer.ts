@@ -1,6 +1,5 @@
-import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RepeatMode, ShuffleMode, Track } from '../types';
+import type { LocalUser, RepeatMode, ShuffleMode, Track } from '../types';
 import {
   EQ_PRESET_STORAGE_KEY,
   getEqPresetConfig,
@@ -92,7 +91,7 @@ function loadYouTubeIframeAPI(): Promise<YTGlobal> {
 }
 
 interface UseAudioPlayerOptions {
-  user: User | null;
+  user: LocalUser | null;
   tracks: Track[];
   crossfadeSeconds?: number;
   onRecordPlayback: (track: Track, listenedSeconds: number) => void;
@@ -665,65 +664,6 @@ export function useAudioPlayer({
     [playHtml5UrlDirect, flushListeningTime, tryNextYoutubeCandidateOrFallback, applyVolumeToEngines]
   );
 
-  const playCatalogFullVersion = useCallback(
-    async (track: Track, ytDeckIdx: DeckIdx, htmlDeckIdx: DeckIdx) => {
-      if (!user) return;
-      try {
-        const resolveUrl =
-          track.audioUrl && track.audioUrl.startsWith('/api/catalog/resolve')
-            ? track.audioUrl
-            : `/api/catalog/resolve?q=${encodeURIComponent(`${track.artist} ${track.title}`)}`;
-        const resp = await fetch(resolveUrl);
-        if (!resp.ok) {
-          throw new Error('Catalog resolve unavailable');
-        }
-        const resolved = (await resp.json()) as {
-          youtubeId?: string;
-          youtubeIds?: string[];
-          proxiedAudioUrl?: string;
-          previewUrl?: string;
-          durationSec?: number;
-        };
-        if (activeTrackRef.current?.id !== track.id) return;
-
-        if (resolved.durationSec && resolved.durationSec > 35) {
-          setDuration(resolved.durationSec);
-        }
-
-        const ytCandidates = [
-          ...(track.youtubeId ? [track.youtubeId] : []),
-          ...(resolved.youtubeIds || []),
-          ...(resolved.youtubeId ? [resolved.youtubeId] : []),
-        ].filter((id, idx, arr) => Boolean(id) && arr.indexOf(id) === idx);
-
-        const fallbackStream = resolved.proxiedAudioUrl || resolved.previewUrl || null;
-
-        if (ytCandidates.length > 0) {
-          await playViaYouTubeCandidates(
-            track,
-            ytCandidates,
-            fallbackStream,
-            ytDeckIdx,
-            htmlDeckIdx
-          );
-          return;
-        }
-
-        if (fallbackStream) {
-          await playHtml5UrlDirect(track, fallbackStream, htmlDeckIdx);
-          return;
-        }
-
-        throw new Error('No audio stream found');
-      } catch {
-        setIsPlaying(false);
-        setIsLoadingAudio(false);
-        setAudioError('Bu mahnının audio axını hazırda əlçatan deyil.');
-      }
-    },
-    [user, playViaYouTubeCandidates, playHtml5UrlDirect]
-  );
-
   const loadAndPlayTrack = useCallback(
     async (track: Track, requestedCrossfadeSec = 0) => {
       if (!user) return;
@@ -867,24 +807,17 @@ export function useAudioPlayer({
           await playViaYouTubeCandidates(
             track,
             [track.youtubeId],
-            track.audioUrl?.startsWith('/api/catalog/resolve') ? null : track.audioUrl || null,
+            track.audioUrl || null,
             incomingYtIdx,
             incomingHtmlIdx
           );
           return;
         }
 
-        // 3. Catalog track -> resolve FULL-LENGTH YouTube stream (with M4A fallback)
-        if (track.audioUrl && track.audioUrl.startsWith('/api/catalog/resolve')) {
-          await playCatalogFullVersion(track, incomingYtIdx, incomingHtmlIdx);
-          return;
-        }
-
-        // 4. Personal uploaded track streamed from private Express endpoint
+        // Personal tracks are saved as local IndexedDB blobs; direct URLs are optional.
         if (track.audioUrl) {
           activeEngineRef.current = 'html5';
-          const token = await user.getIdToken();
-          const streamUrl = `${track.audioUrl}?token=${encodeURIComponent(token)}`;
+          const streamUrl = track.audioUrl;
           if (streamUrl.startsWith('/') || streamUrl.startsWith('blob:')) {
             ensureAudioAnalyserForDeck(incomingHtmlIdx);
           }
@@ -894,9 +827,7 @@ export function useAudioPlayer({
           setIsPlaying(true);
           setIsLoadingAudio(false);
 
-          void fetch(track.audioUrl, {
-            headers: { Authorization: `Bearer ${token}` },
-          })
+          void fetch(track.audioUrl)
             .then((r) => (r.ok ? r.blob() : null))
             .then(async (blob) => {
               if (blob) {
@@ -934,7 +865,6 @@ export function useAudioPlayer({
       applyVolumeToEngines,
       ensureAudioAnalyserForDeck,
       playViaYouTubeCandidates,
-      playCatalogFullVersion,
       onCacheUpdated,
     ]
   );
