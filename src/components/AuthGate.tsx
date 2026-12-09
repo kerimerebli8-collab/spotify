@@ -19,6 +19,14 @@ function normalizeUsername(value: string): string {
     .slice(0, 24);
 }
 
+const COMMON_PASSWORDS = new Set([
+  'password123',
+  '1234567890',
+  'qwerty1234',
+  'azerbaycan',
+  'menimmusiqim',
+]);
+
 function getAuthErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   const codeValue =
@@ -33,6 +41,10 @@ function getAuthErrorMessage(error: unknown): string {
     return 'İstifadəçi adı və ya şifrə yanlışdır.';
   }
   if (code === 'weak-password') return 'Şifrəniz ən azı 10 simvol olmalıdır.';
+  if (code === 'operation-not-allowed') {
+    return 'Firebase-də Email/Password giriş üsulu aktiv edilməyib.';
+  }
+  if (code === 'invalid-email') return 'İstifadəçi adını düzgün yazın.';
   if (code === 'network-request-failed') {
     return 'İnternet əlaqəsi zamanı xəta baş verdi.';
   }
@@ -55,6 +67,10 @@ export const AuthGate: React.FC = () => {
     }
     if (password.length < 10) {
       setError('Şifrə ən azı 10 simvol olmalıdır.');
+      return;
+    }
+    if (password.toLowerCase().includes(normalizedUsername) || COMMON_PASSWORDS.has(password.toLowerCase())) {
+      setError('Bu şifrə çox asandır. İstifadəçi adından və adi sözlərdən istifadə etməyin.');
       return;
     }
 
