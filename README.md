@@ -31,13 +31,10 @@ GitHub Pages deploys the browser/Firebase features. Upload, YouTube resolution,
 AI lyrics, and AI playlists require the Express server and a host that supports
 Node.js; they cannot run on static GitHub Pages.
 
-## Enable Google sign-in
+## Account sign-in
 
-In Firebase Console, open **Authentication > Sign-in method** and enable **Google**.
-Then open **Authentication > Settings > Authorized domains** and add:
+The app uses local Firebase accounts with a unique username and password.
+Usernames are normalized and duplicate usernames are rejected by Firebase.
 
-- `localhost`
-- `kerimerebli8-collab.github.io`
-
-Google sign-in uses a redirect flow on the deployed site, so it also works in
-mobile and PWA browsers that block authentication popups.
+In Firebase Console, open **Authentication > Sign-in method** and enable
+**Email/Password**.

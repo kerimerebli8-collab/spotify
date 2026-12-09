@@ -2,7 +2,6 @@ import { initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence,
   getAuth,
-  GoogleAuthProvider,
   setPersistence,
 } from 'firebase/auth';
 import {
@@ -31,8 +30,6 @@ export const auth = getAuth(app);
 void setPersistence(auth, browserLocalPersistence).catch((error: unknown) => {
   console.error('Firebase auth persistence could not be enabled:', error);
 });
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export enum OperationType {
   CREATE = 'create',

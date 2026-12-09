@@ -1,9 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { getRedirectResult, signInWithRedirect } from 'firebase/auth';
+import React, { useState } from 'react';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+} from 'firebase/auth';
 import { HardDriveDownload, Lock, Loader2, Smartphone } from 'lucide-react';
-import { auth, googleProvider } from '../firebase';
+import { auth } from '../firebase';
 import { ARTWORK_ASSETS } from '../utils/mediaUtils';
 import { PWAInstallButton } from './PWAInstallButton';
+
+function normalizeUsername(value: string): string {
+  return value
+    .normalize('NFKC')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 24);
+}
 
 function getAuthErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
@@ -14,43 +28,49 @@ function getAuthErrorMessage(error: unknown): string {
   const codeMatch = codeValue.match(/auth\/([a-z0-9-]+)/i);
   const code = codeMatch?.[1];
 
-  if (code === 'popup-blocked' || code === 'popup-closed-by-user') {
-    return 'Giriş pəncərəsi açılmadı və ya bağlandı. Səhifəni yeniləyin və yenidən cəhd edin.';
+  if (code === 'email-already-in-use') return 'Bu ad artıq istifadə olunur. Başqa istifadəçi ad seçin.';
+  if (code === 'invalid-credential' || code === 'wrong-password' || code === 'user-not-found') {
+    return 'İstifadəçi adı və ya şifrə yanlışdır.';
   }
-  if (code === 'unauthorized-domain') {
-    return `Bu domen Firebase-də səlahiyyətli domen kimi əlavə edilməlidir: ${window.location.hostname}`;
-  }
-  if (code === 'operation-not-supported-in-this-environment') {
-    return 'Google giriş bu brauzer mühitində dəstəklənmir. Normal brauzer pəncərəsində yenidən cəhd edin.';
-  }
-  if (code === 'web-storage-unsupported') {
-    return 'Brauzer məlumatların saxlanmasını bloklayır. Gizli rejimini və məzmun bloklayıcılarını yoxlayın.';
-  }
+  if (code === 'weak-password') return 'Şifrəniz ən azı 10 simvol olmalıdır.';
   if (code === 'network-request-failed') {
     return 'İnternet əlaqəsi zamanı xəta baş verdi.';
   }
-  return 'Google ilə daxil olarkən xəta baş verdi. Bir az sonra yenidən cəhd edin.';
+  if (code === 'too-many-requests') return 'Çoxlu uğursuz cəhd. Bir az sonra yenidən sınayın.';
+  return 'Qeydiyyat və ya giriş zamanı xəta baş verdi.';
 }
 
 export const AuthGate: React.FC = () => {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    getRedirectResult(auth).catch((err: unknown) => {
-      if (err instanceof Error) {
-        setError(getAuthErrorMessage(err));
-      }
-    });
-  }, []);
+  const handleSubmit = async () => {
+    const normalizedUsername = normalizeUsername(username);
+    if (normalizedUsername.length < 3) {
+      setError('İstifadəçi adı ən azı 3 simvol olmalıdır.');
+      return;
+    }
+    if (password.length < 10) {
+      setError('Şifrə ən azı 10 simvol olmalıdır.');
+      return;
+    }
 
-  const handleSignIn = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      await signInWithRedirect(auth, googleProvider);
+      const email = `${normalizedUsername}@menimmusiqim.local`;
+      if (mode === 'signup') {
+        const result = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(result.user, { displayName: normalizedUsername });
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
     } catch (err: unknown) {
       setError(getAuthErrorMessage(err));
+    } finally {
       setIsLoading(false);
     }
   };
@@ -133,16 +153,51 @@ export const AuthGate: React.FC = () => {
           </p>
         )}
 
+        <div className="grid grid-cols-2 gap-2 rounded-full bg-[#181818] p-1">
+          <button
+            type="button"
+            onClick={() => setMode('signin')}
+            className={`h-10 rounded-full text-sm font-bold transition ${mode === 'signin' ? 'bg-white text-black' : 'text-[#B3B3B3]'}`}
+          >
+            Daxil ol
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('signup')}
+            className={`h-10 rounded-full text-sm font-bold transition ${mode === 'signup' ? 'bg-white text-black' : 'text-[#B3B3B3]'}`}
+          >
+            Hesab yarat
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <input
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            autoComplete="username"
+            placeholder="İstifadəçi adı"
+            className="w-full h-[52px] rounded-xl bg-[#181818] border border-white/10 px-4 text-white outline-none focus:border-[#1DB954]"
+          />
+          <input
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            type="password"
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+            placeholder="Şifrə"
+            className="w-full h-[52px] rounded-xl bg-[#181818] border border-white/10 px-4 text-white outline-none focus:border-[#1DB954]"
+          />
+        </div>
+
         <button
           type="button"
-          onClick={() => void handleSignIn()}
+          onClick={() => void handleSubmit()}
           disabled={isLoading}
           className="w-full min-h-[52px] rounded-full bg-[#1DB954] hover:bg-[#1ED760] active:scale-[0.99] text-black font-bold text-base flex items-center justify-center gap-3 shadow-lg transition cursor-pointer disabled:opacity-60"
         >
           {isLoading ? (
             <Loader2 size={20} className="animate-spin" />
           ) : (
-            <span>Google ilə daxil ol</span>
+            <span>{mode === 'signup' ? 'Hesab yarat' : 'Daxil ol'}</span>
           )}
         </button>
       </main>
