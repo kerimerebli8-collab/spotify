@@ -1290,7 +1290,7 @@ export function useAudioPlayer({
     navigator.mediaSession.metadata = new MediaMetadata({
       title: currentTrack.title,
       artist: currentTrack.artist,
-      album: currentTrack.album || 'Mənim Musiqim',
+      album: currentTrack.album || 'AETHRON',
       artwork: currentTrack.coverDataUrl
         ? [{ src: currentTrack.coverDataUrl, sizes: '512x512', type: 'image/jpeg' }]
         : [],

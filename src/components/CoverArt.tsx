@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Music } from 'lucide-react';
+import { Download, Heart, Library, Music } from 'lucide-react';
 
 interface CoverArtProps {
   src?: string;
@@ -18,6 +18,19 @@ export const CoverArt: React.FC<CoverArtProps> = ({
 }) => {
   const [failed, setFailed] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
+  const normalizedAlt = alt.toLocaleLowerCase('az');
+  const fallbackIcon =
+    normalizedAlt.includes('sevim') || normalizedAlt.includes('favorite')
+      ? Heart
+      : normalizedAlt.includes('oflayn') || normalizedAlt.includes('offline') || normalizedAlt.includes('keş')
+        ? Download
+        : normalizedAlt.includes('mahnı') ||
+            normalizedAlt.includes('song') ||
+            normalizedAlt.includes('kolleksiya') ||
+            normalizedAlt.includes('album')
+          ? Library
+          : Music;
+  const FallbackIcon = fallbackIcon;
 
   useEffect(() => {
     setFailed(false);
@@ -62,7 +75,7 @@ export const CoverArt: React.FC<CoverArtProps> = ({
           className="w-full h-full object-cover"
         />
       ) : (
-        <Music size={iconSize} className="text-[#727272]" aria-hidden="true" />
+        <FallbackIcon size={iconSize} className="text-[#727272]" aria-hidden="true" />
       )}
 
       {isPlaying && (

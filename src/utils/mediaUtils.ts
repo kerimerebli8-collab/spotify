@@ -1,19 +1,15 @@
 const base = import.meta.env.BASE_URL;
 
 export const ARTWORK_ASSETS = {
-  appIcon: `${base}assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png`,
-  favorites: `${base}src/assets/images/cover_favorites_art_1795091305709.jpg`,
-  mySongs: `${base}src/assets/images/cover_my_songs_1795091306375.jpg`,
-  nightDrive: `${base}src/assets/images/cover_night_drive_1795091306640.jpg`,
-  acousticDawn: `${base}src/assets/images/cover_acoustic_dawn_1795091306439.jpg`,
+  appIcon: `${base}assets/aethron-logo.png`,
+  favorites: '',
+  mySongs: '',
+  nightDrive: '',
+  acousticDawn: '',
 } as const;
 
 export const CURATED_COVER_LIST = [
-  ARTWORK_ASSETS.mySongs,
-  ARTWORK_ASSETS.nightDrive,
-  ARTWORK_ASSETS.acousticDawn,
-  ARTWORK_ASSETS.favorites,
-];
+] as string[];
 
 export function generateSafeId(prefix: string): string {
   const random =

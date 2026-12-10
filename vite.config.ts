@@ -15,7 +15,8 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
-          'assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png',
+          'assets/aethron-logo.png',
+          'assets/aethron-logo.svg',
           'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
@@ -23,8 +24,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: base,
-          name: 'Mənim Musiqim',
-          short_name: 'Musiqim',
+          name: 'AETHRON',
+          short_name: 'AETHRON',
           description: 'Şəxsi və məxfi musiqi axını tətbiqi.',
           theme_color: '#121212',
           background_color: '#121212',
@@ -33,14 +34,14 @@ export default defineConfig(() => {
           scope: base,
           icons: [
             {
-              src: `${base}assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png`,
-              sizes: '1254x1254',
+              src: `${base}assets/aethron-logo.png`,
+              sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: `${base}assets/aistudio/Minimalist_Beyaz_M_zik_Oynat_Simgesi_01787c34.png`,
-              sizes: '1254x1254',
+              src: `${base}assets/aethron-logo.png`,
+              sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
             },

@@ -728,8 +728,8 @@ function MenimMusiqimApp() {
         ? 'Sevimlilər'
         : collectionView.type === 'offline'
           ? 'Oflayn Keş'
-          : activeCollectionPlaylist?.name || 'Mənim Musiqim'
-    : 'Mənim Musiqim';
+          : activeCollectionPlaylist?.name || 'AETHRON'
+    : 'AETHRON';
 
   return (
     <MotionConfig reducedMotion="user">
@@ -746,11 +746,11 @@ function MenimMusiqimApp() {
           >
             <img
               src={ARTWORK_ASSETS.appIcon}
-              alt="Mənim Musiqim loqosu"
+              alt="AETHRON loqosu"
               className="w-9 h-9 rounded-lg object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-[0_4px_14px_rgba(0,0,0,0.5)] group-hover:ring-[#1DB954]/60 transition"
             />
             <span className="font-display font-bold text-sm tracking-tight text-white group-hover:text-[#1DB954] transition-colors">
-              Mənim Musiqim
+              AETHRON
             </span>
           </button>
 
@@ -1175,7 +1175,7 @@ function MenimMusiqimApp() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
                           src={ARTWORK_ASSETS.appIcon}
-                          alt="Mənim Musiqim loqosu"
+                          alt="AETHRON loqosu"
                           className="w-10 h-10 rounded-xl object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-md"
                         />
                         <div className="min-w-0">

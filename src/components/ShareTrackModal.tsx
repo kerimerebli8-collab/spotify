@@ -168,7 +168,7 @@ async function renderShareCardPng(
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '700 26px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillText('Mənim Musiqim', textX + 48, footerY);
+  ctx.fillText('AETHRON', textX + 48, footerY);
 
   ctx.fillStyle = '#8C8C8C';
   ctx.font = '500 22px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
@@ -243,11 +243,11 @@ export const ShareTrackModal: React.FC<ShareTrackModalProps> = ({
     if (!deepLink) return;
     setIsExporting(true);
     try {
-      const shareText = `${track.title} — ${track.artist} | Mənim Musiqim`;
+      const shareText = `${track.title} — ${track.artist} | AETHRON`;
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         const blob = await renderShareCardPng(track, genreLabel, tempoProfile.bpm);
         if (blob) {
-          const file = new File([blob], 'menim-musiqim-track.png', { type: 'image/png' });
+          const file = new File([blob], 'aethron-track.png', { type: 'image/png' });
           if (navigator.canShare?.({ files: [file] })) {
             await navigator.share({
               title: track.title,
@@ -346,7 +346,7 @@ export const ShareTrackModal: React.FC<ShareTrackModalProps> = ({
                     aria-hidden="true"
                     className="w-5 h-5 rounded object-cover bg-black ring-1 ring-white/15"
                   />
-                  <span>Mənim Musiqim</span>
+                  <span>AETHRON</span>
                 </span>
                 <span className="truncate max-w-[160px] text-[#8C8C8C]">
                   {track.album || 'Şəxsi Kitabxana'}
