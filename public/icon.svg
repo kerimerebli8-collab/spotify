@@ -1,8 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#020216"/>
-  <rect x="103" y="222" width="46" height="69" rx="23" fill="#fff"/>
-  <rect x="170" y="188" width="50" height="137" rx="25" fill="#fff"/>
-  <rect x="239" y="128" width="55" height="257" rx="27.5" fill="#fff"/>
-  <path d="M300 163 C300 145 318 134 335 143 L430 208 C450 221 461 234 461 256 C461 278 450 291 430 304 L335 369 C318 381 300 369 300 351 Z" fill="#fff"/>
-  <path d="M338 229 C338 216 352 208 363 216 L430 261 C439 267 439 278 430 284 L363 329 C352 337 338 328 338 315 Z" fill="#020216"/>
+  <defs>
+    <linearGradient id="bg" x1="64" y1="40" x2="448" y2="472" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff6b9d"/>
+      <stop offset=".48" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#35c9ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="112" y="228" width="48" height="72" rx="24" fill="#fff"/>
+  <rect x="178" y="188" width="52" height="152" rx="26" fill="#fff"/>
+  <rect x="244" y="132" width="56" height="264" rx="28" fill="#fff"/>
+  <path d="M322 163C322 145 340 134 356 143L430 192C455 209 466 231 466 256C466 281 455 303 430 320L356 369C340 380 322 367 322 349V163Z" fill="#fff"/>
+  <path d="M358 229C358 216 372 208 383 216L430 247C439 253 439 267 430 273L383 304C372 312 358 304 358 291V229Z" fill="#8b5cf6"/>
 </svg>

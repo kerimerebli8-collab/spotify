@@ -1,7 +1,7 @@
 const base = import.meta.env.BASE_URL;
 
 export const ARTWORK_ASSETS = {
-  appIcon: `${base}assets/aethron-logo.png`,
+  appIcon: `${base}icon.svg`,
   favorites: '',
   mySongs: '',
   nightDrive: '',

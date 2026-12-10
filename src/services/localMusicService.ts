@@ -20,6 +20,7 @@ import {
   saveAudioBlobOffline,
 } from '../utils/offlineAudioDb';
 import { inferTrackGeography } from '../utils/trackGeography';
+import { SAMPLE_TRACKS } from '../data/sampleTracks';
 
 const STORAGE_KEY = 'menim-musiqim-local-library-v1';
 const CHANGE_EVENT = 'menim-musiqim-library-changed';
@@ -587,53 +588,71 @@ export async function removeTrackOfflineCache(uid: string, trackId: string): Pro
   await deleteAudioBlobOffline(uid, trackId);
 }
 
-export async function addStarterStudioCollection(user: LocalUser): Promise<void> {
-  const specs = [
-    {
-      filename: 'Xəzər Gecəsi.wav',
-      title: 'Xəzər Gecəsi',
-      artist: 'Bakı Ambient Sessiyası',
-      album: 'Gecə Axını',
-      rootHz: 220,
-      bpm: 84,
-      cover: ARTWORK_ASSETS.nightDrive,
-    },
-    {
-      filename: 'Səhər Akustikası.wav',
-      title: 'Səhər Akustikası',
-      artist: 'Kərim Studio',
-      album: 'İşıqlı Səhər',
-      rootHz: 261.63,
-      bpm: 92,
-      cover: ARTWORK_ASSETS.acousticDawn,
-    },
-    {
-      filename: 'Analogue Echoes.wav',
-      title: 'Analogue Echoes',
-      artist: 'Sintez Lab',
-      album: 'Mənim Studiyam',
-      rootHz: 196,
-      bpm: 100,
-      cover: ARTWORK_ASSETS.mySongs,
-    },
-  ];
+export async function addSampleMusicCollection(user: LocalUser): Promise<number> {
+  const library = readLibrary();
   const createdIds: string[] = [];
-  for (const spec of specs) {
-    const track = await uploadPersonalTrack(user, {
-      file: generateStudioWavFile(spec.filename, spec.rootHz, spec.bpm, 22),
-      title: spec.title,
-      artist: spec.artist,
-      album: spec.album,
-      coverDataUrl: spec.cover,
-      durationOverride: 22,
-    });
-    createdIds.push(track.id);
+  let added = 0;
+
+  for (const sample of SAMPLE_TRACKS) {
+    const id = `trk_sample_${sample.id}`;
+    if (library.tracks.some((track) => track.id === id)) continue;
+
+    const response = await fetch(
+      `${import.meta.env.BASE_URL}samples/${encodeURIComponent(sample.fileName)}`
+    );
+    if (!response.ok) continue;
+
+    const blob = await response.blob();
+    const file = new File([blob], sample.fileName, { type: 'audio/mpeg' });
+    const duration = await readAudioDuration(file);
+    const timestamp = now();
+    const geography = inferTrackGeography(sample.artist);
+    const track: Track = {
+      id,
+      ownerId: user.uid,
+      title: sample.title,
+      artist: sample.artist,
+      album: sample.album,
+      country: geography?.country,
+      region: geography?.region,
+      duration: Math.max(0, Math.round(duration)),
+      mimeType: 'audio/mpeg',
+      fileSize: blob.size,
+      bitrateLabel: 'MP3',
+      coverDataUrl: '',
+      audioUrl: '',
+      sourceType: 'upload',
+      isFavorite: false,
+      playCount: 0,
+      lastPlayedAt: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+
+    await saveAudioBlobOffline(user.uid, id, blob, 'audio/mpeg');
+    library.tracks.unshift(track);
+    createdIds.unshift(id);
+    added += 1;
   }
-  await createPlaylist(
-    user.uid,
-    'Studiya Sessiyası',
-    'Sizin şəxsi studiya seçiminiz',
-    ARTWORK_ASSETS.nightDrive,
-    createdIds
-  );
+
+  if (added > 0) {
+    writeLibrary(library);
+    const existing = library.playlists.find((playlist) => playlist.id === 'pl_sample_music');
+    if (existing) {
+      existing.trackIds = Array.from(new Set([...existing.trackIds, ...createdIds]));
+      existing.updatedAt = now();
+      writeLibrary(library);
+    } else {
+      await createPlaylist(
+        user.uid,
+        'Seçilmiş Mahnılar',
+        'Yüklənməyə hazır nümunə kolleksiyası',
+        '',
+        createdIds
+      );
+    }
+  }
+
+  return added;
 }
+

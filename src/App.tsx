@@ -48,7 +48,7 @@ import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
   AI_AUTO_PLAYLIST_IDS,
-  addStarterStudioCollection,
+  addSampleMusicCollection,
   addYouTubeTrackFromUrl,
   cacheTrackForOffline,
   createPlaylist,
@@ -501,9 +501,13 @@ function MenimMusiqimApp() {
     if (!user || isAddingStarter) return;
     setIsAddingStarter(true);
     try {
-      await addStarterStudioCollection(user);
+      const added = await addSampleMusicCollection(user);
       await refreshOfflineCacheStatus();
-      showToast('3 studiya mahnısı və pleylist əlavə edildi');
+      showToast(
+        added > 0
+          ? `${added} nümunə mahnısı oflayn kitabxanaya əlavə edildi`
+          : 'Bütün nümunə mahnılar artıq kitabxanadadır'
+      );
     } finally {
       setIsAddingStarter(false);
     }
@@ -728,8 +732,8 @@ function MenimMusiqimApp() {
         ? 'Sevimlilər'
         : collectionView.type === 'offline'
           ? 'Oflayn Keş'
-          : activeCollectionPlaylist?.name || 'AETHRON'
-    : 'AETHRON';
+          : activeCollectionPlaylist?.name || 'Mənim Musiqilərim'
+    : 'Mənim Musiqilərim';
 
   return (
     <MotionConfig reducedMotion="user">
@@ -746,11 +750,11 @@ function MenimMusiqimApp() {
           >
             <img
               src={ARTWORK_ASSETS.appIcon}
-              alt="AETHRON loqosu"
+              alt="Mənim Musiqilərim loqosu"
               className="w-9 h-9 rounded-lg object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-[0_4px_14px_rgba(0,0,0,0.5)] group-hover:ring-[#1DB954]/60 transition"
             />
             <span className="font-display font-bold text-sm tracking-tight text-white group-hover:text-[#1DB954] transition-colors">
-              AETHRON
+              Mənim Musiqilərim
             </span>
           </button>
 
@@ -1175,7 +1179,7 @@ function MenimMusiqimApp() {
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
                           src={ARTWORK_ASSETS.appIcon}
-                          alt="AETHRON loqosu"
+                          alt="Mənim Musiqilərim loqosu"
                           className="w-10 h-10 rounded-xl object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-md"
                         />
                         <div className="min-w-0">
@@ -1645,7 +1649,7 @@ function MenimMusiqimApp() {
                         </h2>
                         <p className="text-sm text-[#B3B3B3]">
                           Cihazınızdan MP3, WAV və ya M4A faylları yükləyin, yaxud dərhal test etmək
-                          üçün 3 studiya audio treki yaradın.
+                          üçün seçilmiş nümunə mahnıları kitabxanaya əlavə edin.
                         </p>
                       </div>
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
@@ -1671,7 +1675,7 @@ function MenimMusiqimApp() {
                           <span>
                             {isAddingStarter
                               ? 'Hazırlanır...'
-                              : 'Nümunə Studiya Kolleksiyası Əlavə Et'}
+                              : 'Nümunə Mahnıları Əlavə Et'}
                           </span>
                         </button>
                       </div>

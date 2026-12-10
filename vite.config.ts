@@ -15,8 +15,7 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
-          'assets/aethron-logo.png',
-          'assets/aethron-logo.svg',
+          'icon.svg',
           'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
@@ -24,8 +23,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: base,
-          name: 'AETHRON',
-          short_name: 'AETHRON',
+          name: 'Mənim Musiqilərim',
+          short_name: 'Musiqilərim',
           description: 'Şəxsi və məxfi musiqi axını tətbiqi.',
           theme_color: '#121212',
           background_color: '#121212',
@@ -34,15 +33,15 @@ export default defineConfig(() => {
           scope: base,
           icons: [
             {
-              src: `${base}assets/aethron-logo.png`,
-              sizes: '512x512',
-              type: 'image/png',
+              src: `${base}icon.svg`,
+              sizes: 'any',
+              type: 'image/svg+xml',
               purpose: 'any',
             },
             {
-              src: `${base}assets/aethron-logo.png`,
-              sizes: '512x512',
-              type: 'image/png',
+              src: `${base}icon.svg`,
+              sizes: 'any',
+              type: 'image/svg+xml',
               purpose: 'maskable',
             },
             {
@@ -61,7 +60,7 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,mp3,woff,woff2}'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {

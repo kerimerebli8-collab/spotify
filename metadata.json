@@ -1,6 +1,6 @@
 {
-  "name": "AETHRON",
-  "description": "AETHRON şəxsi musiqi kitabxanası. Audio fayllarınızı yükləyin, pleylist yaradın və musiqinizi bu cihazda saxlayın.",
+  "name": "Mənim Musiqilərim",
+  "description": "Şəxsi musiqi kitabxanası. Audio fayllarınızı yükləyin, oflayn saxlayın və dinləyin.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

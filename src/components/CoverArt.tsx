@@ -31,6 +31,14 @@ export const CoverArt: React.FC<CoverArtProps> = ({
           ? Library
           : Music;
   const FallbackIcon = fallbackIcon;
+  const fallbackGradient =
+    normalizedAlt.includes('sevim')
+      ? 'bg-gradient-to-br from-[#ff6bb5] via-[#8c4cff] to-[#2454ff]'
+      : normalizedAlt.includes('oflayn') || normalizedAlt.includes('offline')
+        ? 'bg-gradient-to-br from-[#32d8a3] via-[#1aa6e8] to-[#635bff]'
+        : normalizedAlt.includes('musiqi') || normalizedAlt.includes('music')
+          ? 'bg-gradient-to-br from-[#ff7b54] via-[#f83e80] to-[#7c5cff]'
+          : 'bg-gradient-to-br from-[#35d39a] via-[#258cf3] to-[#9d50f7]';
 
   useEffect(() => {
     setFailed(false);
@@ -63,7 +71,7 @@ export const CoverArt: React.FC<CoverArtProps> = ({
 
   return (
     <div
-      className={`relative overflow-hidden bg-gradient-to-br from-[#282828] to-[#161616] shrink-0 flex items-center justify-center ${className}`}
+      className={`relative overflow-hidden ${currentSrc && !failed ? 'bg-[#181818]' : fallbackGradient} shrink-0 flex items-center justify-center ${className}`}
     >
       {currentSrc && !failed ? (
         <img
@@ -75,7 +83,7 @@ export const CoverArt: React.FC<CoverArtProps> = ({
           className="w-full h-full object-cover"
         />
       ) : (
-        <FallbackIcon size={iconSize} className="text-[#727272]" aria-hidden="true" />
+        <FallbackIcon size={iconSize} className="text-white/90 drop-shadow-sm" aria-hidden="true" />
       )}
 
       {isPlaying && (
