@@ -1,5 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Heart, Library, Music } from 'lucide-react';
+import {
+  Album,
+  AudioLines,
+  Disc3,
+  Download,
+  Headphones,
+  Heart,
+  Library,
+  Mic2,
+  Music,
+  Radio,
+  Sparkles,
+  Star,
+} from 'lucide-react';
 
 interface CoverArtProps {
   src?: string;
@@ -19,17 +32,27 @@ export const CoverArt: React.FC<CoverArtProps> = ({
   const [failed, setFailed] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
   const normalizedAlt = alt.toLocaleLowerCase('az');
+  const altHash = Array.from(normalizedAlt).reduce(
+    (sum, char, index) => sum + char.charCodeAt(0) * (index + 1),
+    0
+  );
   const fallbackIcon =
     normalizedAlt.includes('sevim') || normalizedAlt.includes('favorite')
-      ? Heart
+      ? [Heart, Star][altHash % 2]
       : normalizedAlt.includes('oflayn') || normalizedAlt.includes('offline') || normalizedAlt.includes('keş')
-        ? Download
-        : normalizedAlt.includes('mahnı') ||
-            normalizedAlt.includes('song') ||
-            normalizedAlt.includes('kolleksiya') ||
-            normalizedAlt.includes('album')
-          ? Library
-          : Music;
+        ? [Download, Disc3][altHash % 2]
+        : normalizedAlt.includes('pleylist') || normalizedAlt.includes('playlist')
+          ? [Library, Album][altHash % 2]
+          : normalizedAlt.includes('radio')
+            ? [Radio, AudioLines][altHash % 2]
+            : normalizedAlt.includes('podcast')
+              ? [Mic2, Headphones][altHash % 2]
+              : normalizedAlt.includes('mahnı') ||
+                  normalizedAlt.includes('song') ||
+                  normalizedAlt.includes('kolleksiya') ||
+                  normalizedAlt.includes('album')
+                ? [Music, Disc3, AudioLines][altHash % 3]
+                : [Sparkles, Star, Headphones, Radio][altHash % 4];
   const FallbackIcon = fallbackIcon;
   const palette = [
     'bg-[#23345A]',

@@ -10,6 +10,8 @@ import {
   Home,
   Library,
   Loader2,
+  Maximize2,
+  Minimize2,
   Music2,
   Pause,
   Play,
@@ -147,6 +149,8 @@ function MenimMusiqimApp() {
   }>({ open: false, editing: null });
   const [selectedMenuTrack, setSelectedMenuTrack] = useState<Track | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   // Loading & toast feedback
   const [isAddingStarter, setIsAddingStarter] = useState(false);
@@ -385,6 +389,42 @@ function MenimMusiqimApp() {
   }, [player.currentTrack, tracks]);
 
   // Handlers
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
+
+  const handleMinimizeWindow = useCallback(() => {
+    setIsRightPanelOpen(false);
+    showToast('Tətbiq kompakt görünüşə keçirildi');
+  }, [showToast]);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      showToast('Tam ekran rejimi bu brauzerdə açıla bilmədi');
+    }
+  }, [showToast]);
+
+  const handleConfirmClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    setIsCloseConfirmOpen(false);
+    window.setTimeout(() => {
+      window.close();
+      window.setTimeout(() => setIsClosing(false), 300);
+    }, 650);
+  }, [isClosing]);
+
   const handleToggleFavorite = async (track: Track) => {
     if (!user) return;
     await toggleTrackFavorite(user.uid, track.id, !track.isFavorite);
@@ -738,7 +778,11 @@ function MenimMusiqimApp() {
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
-        <div className="min-h-screen md:h-screen md:overflow-hidden bg-[#000000] text-white flex flex-col">
+        <motion.div
+          animate={{ opacity: isClosing ? 0 : 1, scale: isClosing ? 0.985 : 1, filter: isClosing ? 'blur(8px)' : 'blur(0px)' }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="min-h-screen md:h-screen md:overflow-hidden bg-[#000000] text-white flex flex-col origin-center"
+        >
           {/* Desktop Global Studio Top Bar */}
       <header className="hidden md:flex items-center justify-between h-[60px] px-4 bg-[#000000] shrink-0 gap-4 z-30">
         {/* Left: Brand + History Back/Forward */}
@@ -751,7 +795,7 @@ function MenimMusiqimApp() {
             <img
               src={ARTWORK_ASSETS.appIcon}
               alt="Mənim Musiqilərim loqosu"
-              className="w-9 h-9 rounded-lg object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-[0_4px_14px_rgba(0,0,0,0.5)] group-hover:ring-[#1DB954]/60 transition"
+              className="w-9 h-9 rounded-lg object-cover ring-1 ring-white/15 shrink-0 shadow-[0_4px_14px_rgba(0,0,0,0.5)] group-hover:ring-[#1DB954]/60 transition"
             />
             <span className="font-display font-bold text-sm tracking-tight text-white group-hover:text-[#1DB954] transition-colors">
               Mənim Musiqilərim
@@ -921,6 +965,36 @@ function MenimMusiqimApp() {
                 </button>
               </div>
             )}
+          </div>
+
+          <div className="ml-1 pl-2 border-l border-white/10 flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleMinimizeWindow}
+              aria-label="Tətbiqi kiçilt"
+              title="Kompakt görünüş"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[#A7A7A7] hover:text-white hover:bg-white/[0.08] active:scale-90 transition cursor-pointer"
+            >
+              <Minimize2 size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleToggleFullscreen()}
+              aria-label="Tam ekran"
+              title="Tam ekran"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[#A7A7A7] hover:text-white hover:bg-white/[0.08] active:scale-90 transition cursor-pointer"
+            >
+              <Maximize2 size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCloseConfirmOpen(true)}
+              aria-label="Tətbiqi bağla"
+              title="Bağla"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[#A7A7A7] hover:text-white hover:bg-red-500/90 active:scale-90 transition cursor-pointer"
+            >
+              <X size={16} />
+            </button>
           </div>
         </div>
       </header>
@@ -1180,7 +1254,7 @@ function MenimMusiqimApp() {
                         <img
                           src={ARTWORK_ASSETS.appIcon}
                           alt="Mənim Musiqilərim loqosu"
-                          className="w-10 h-10 rounded-xl object-cover bg-black ring-1 ring-white/15 shrink-0 shadow-md"
+                          className="w-10 h-10 rounded-xl object-cover ring-1 ring-white/15 shrink-0 shadow-md"
                         />
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-[#1DB954] tracking-wide truncate">
@@ -2573,7 +2647,52 @@ function MenimMusiqimApp() {
           showToast('Mahnı kitabxanadan silindi');
         }}
       />
-        </div>
+
+      <AnimatePresence>
+        {isCloseConfirmOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 backdrop-blur-md p-4"
+            onClick={() => setIsCloseConfirmOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.97 }}
+              transition={{ duration: 0.22 }}
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#181818] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.75)]"
+            >
+              <div className="w-11 h-11 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mb-4">
+                <X size={21} />
+              </div>
+              <h3 className="text-lg font-bold text-white">Tətbiqi bağlamaq istəyirsiniz?</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#B3B3B3]">
+                Saxlanmış mahnılar və oflayn keşlər cihazda qalacaq.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCloseConfirmOpen(false)}
+                  className="min-h-[44px] px-4 rounded-full text-sm font-semibold text-[#B3B3B3] hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                >
+                  Davam et
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmClose}
+                  className="min-h-[44px] px-5 rounded-full bg-red-500 hover:bg-red-400 text-sm font-bold text-white transition cursor-pointer"
+                >
+                  Tətbiqi bağla
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      </motion.div>
       </LayoutGroup>
     </MotionConfig>
   );
