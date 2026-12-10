@@ -8,6 +8,7 @@ import {
   Heart,
   ImagePlus,
   ListPlus,
+  Loader2,
   Mic2,
   Plus,
   Trash2,
@@ -21,6 +22,7 @@ interface TrackActionsSheetProps {
   track: Track | null;
   playlists: Playlist[];
   isCachedOffline: boolean;
+  isCachingNow: boolean;
   onClose: () => void;
   onToggleFavorite: (track: Track) => void;
   onTogglePlaylistMembership: (playlist: Playlist, trackId: string) => void;
@@ -44,6 +46,7 @@ export const TrackActionsSheet: React.FC<TrackActionsSheetProps> = ({
   track,
   playlists,
   isCachedOffline,
+  isCachingNow,
   onClose,
   onToggleFavorite,
   onTogglePlaylistMembership,
@@ -183,15 +186,22 @@ export const TrackActionsSheet: React.FC<TrackActionsSheetProps> = ({
                   onToggleOfflineCache(track);
                   handleClose();
                 }}
-                className="w-full min-h-[48px] px-3 rounded-xl flex items-center gap-3.5 text-sm font-medium text-white hover:bg-[#242424] transition cursor-pointer"
+                disabled={isCachingNow}
+                className="w-full min-h-[48px] px-3 rounded-xl flex items-center gap-3.5 text-sm font-medium text-white hover:bg-[#242424] transition cursor-pointer disabled:opacity-60"
               >
-                {isCachedOffline ? (
+                {isCachingNow ? (
+                  <Loader2 size={20} className="animate-spin text-[#1DB954]" />
+                ) : isCachedOffline ? (
                   <CheckCircle2 size={20} className="text-[#1DB954]" />
                 ) : (
                   <Download size={20} className="text-[#B3B3B3]" />
                 )}
                 <span>
-                  {isCachedOffline ? 'Oflayn keşdən sil' : 'Oflayn dinləmə üçün saxla'}
+                  {isCachingNow
+                    ? 'Oflayn keşə yüklənir...'
+                    : isCachedOffline
+                      ? 'Oflayn keşdən sil'
+                      : 'Oflayn dinləmə üçün saxla'}
                 </span>
               </button>
 

@@ -577,8 +577,16 @@ export async function recordPlaybackStats(
 export async function cacheTrackForOffline(user: LocalUser, track: Track): Promise<boolean> {
   const existing = await getAudioBlobOffline(user.uid, track.id);
   if (existing) return true;
-  if (!track.audioUrl) return false;
-  const response = await fetch(track.audioUrl);
+  let sourceUrl = track.audioUrl;
+  if (!sourceUrl && track.id.startsWith('trk_sample_')) {
+    const sampleId = track.id.replace('trk_sample_', '');
+    const sample = SAMPLE_TRACKS.find((item) => item.id === sampleId);
+    if (sample) {
+      sourceUrl = `${import.meta.env.BASE_URL}samples/${encodeURIComponent(sample.fileName)}`;
+    }
+  }
+  if (!sourceUrl) return false;
+  const response = await fetch(sourceUrl);
   if (!response.ok) return false;
   await saveAudioBlobOffline(user.uid, track.id, await response.blob(), track.mimeType);
   return true;
@@ -637,19 +645,31 @@ export async function addSampleMusicCollection(user: LocalUser): Promise<number>
 
   if (added > 0) {
     writeLibrary(library);
+  }
+
+  const sampleIds = SAMPLE_TRACKS
+    .map((sample) => `trk_sample_${sample.id}`)
+    .filter((id) => library.tracks.some((track) => track.id === id));
+
+  if (sampleIds.length > 0) {
     const existing = library.playlists.find((playlist) => playlist.id === 'pl_sample_music');
     if (existing) {
-      existing.trackIds = Array.from(new Set([...existing.trackIds, ...createdIds]));
+      existing.trackIds = Array.from(new Set([...existing.trackIds, ...sampleIds]));
       existing.updatedAt = now();
       writeLibrary(library);
     } else {
-      await createPlaylist(
-        user.uid,
-        'Seçilmiş Mahnılar',
-        'Yüklənməyə hazır nümunə kolleksiyası',
-        '',
-        createdIds
-      );
+      const timestamp = now();
+      library.playlists.unshift({
+        id: 'pl_sample_music',
+        ownerId: user.uid,
+        name: 'Seçilmiş Mahnılar',
+        description: 'Nümunə kolleksiyası',
+        coverDataUrl: '',
+        trackIds: sampleIds,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+      writeLibrary(library);
     }
   }
 

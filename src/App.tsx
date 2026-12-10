@@ -2553,6 +2553,7 @@ function MenimMusiqimApp() {
         track={selectedMenuTrack}
         playlists={playlists}
         isCachedOffline={selectedMenuTrack ? cachedIds.has(selectedMenuTrack.id) : false}
+        isCachingNow={isCachingSingle}
         onClose={() => setSelectedMenuTrack(null)}
         onToggleFavorite={(t) => void handleToggleFavorite(t)}
         onTogglePlaylistMembership={(pl, trackId) => void handleTogglePlaylistMembership(pl, trackId)}

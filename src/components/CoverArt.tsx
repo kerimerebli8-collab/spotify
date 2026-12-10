@@ -31,14 +31,23 @@ export const CoverArt: React.FC<CoverArtProps> = ({
           ? Library
           : Music;
   const FallbackIcon = fallbackIcon;
-  const fallbackGradient =
+  const palette = [
+    'bg-[#23345A]',
+    'bg-[#2F4A43]',
+    'bg-[#513A2C]',
+    'bg-[#4A2F55]',
+    'bg-[#2D4658]',
+    'bg-[#553A43]',
+  ];
+  const fallbackColor =
     normalizedAlt.includes('sevim')
-      ? 'bg-gradient-to-br from-[#ff6bb5] via-[#8c4cff] to-[#2454ff]'
+      ? 'bg-[#4A2F55]'
       : normalizedAlt.includes('oflayn') || normalizedAlt.includes('offline')
-        ? 'bg-gradient-to-br from-[#32d8a3] via-[#1aa6e8] to-[#635bff]'
-        : normalizedAlt.includes('musiqi') || normalizedAlt.includes('music')
-          ? 'bg-gradient-to-br from-[#ff7b54] via-[#f83e80] to-[#7c5cff]'
-          : 'bg-gradient-to-br from-[#35d39a] via-[#258cf3] to-[#9d50f7]';
+        ? 'bg-[#2F4A43]'
+        : palette[
+            Array.from(normalizedAlt).reduce((sum, char) => sum + char.charCodeAt(0), 0) %
+              palette.length
+          ];
 
   useEffect(() => {
     setFailed(false);
@@ -71,7 +80,7 @@ export const CoverArt: React.FC<CoverArtProps> = ({
 
   return (
     <div
-      className={`relative overflow-hidden ${currentSrc && !failed ? 'bg-[#181818]' : fallbackGradient} shrink-0 flex items-center justify-center ${className}`}
+      className={`relative overflow-hidden ${currentSrc && !failed ? 'bg-[#181818]' : fallbackColor} shrink-0 flex items-center justify-center ${className}`}
     >
       {currentSrc && !failed ? (
         <img
