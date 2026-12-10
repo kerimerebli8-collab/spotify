@@ -477,6 +477,7 @@ function MenimMusiqimApp() {
     youtubeUrl: string;
     title?: string;
     artist?: string;
+    coverDataUrl?: string;
     playlistId?: string;
   }) => {
     if (!user) return;
@@ -484,7 +485,8 @@ function MenimMusiqimApp() {
       user,
       payload.youtubeUrl,
       payload.title,
-      payload.artist
+      payload.artist,
+      payload.coverDataUrl
     );
     if (payload.playlistId) {
       const targetPl = playlists.find((p) => p.id === payload.playlistId);

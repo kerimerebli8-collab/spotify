@@ -232,6 +232,67 @@ export async function uploadPersonalTrack(
   return track;
 }
 
+export interface YouTubeTrackMetadata {
+  title: string;
+  artist: string;
+  coverUrl: string;
+}
+
+function cleanYouTubeTitle(value: string): string {
+  return value
+    .replace(/\s*[\[(](?:official|4k|hd|lyric|lyrics|visualizer|music video|video)[\s\S]*$/i, '')
+    .replace(/\s+(?:official\s+(?:music\s+)?(?:video|audio)|lyrics?|visualizer)$/i, '')
+    .replace(/\s*[-|]\s*topic$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export async function fetchYouTubeTrackMetadata(
+  videoId: string,
+  youtubeUrl: string
+): Promise<YouTubeTrackMetadata | null> {
+  try {
+    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(youtubeUrl)}&format=json`;
+    const response = await fetch(oembedUrl, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('YouTube oEmbed unavailable');
+    const data = await response.json() as {
+      title?: string;
+      author_name?: string;
+      thumbnail_url?: string;
+    };
+    const rawTitle = String(data.title || '').trim();
+    const author = String(data.author_name || '').replace(/\s*-\s*(?:topic)$/i, '').trim();
+    let title = cleanYouTubeTitle(rawTitle);
+    let artist = author || 'YouTube';
+
+    const separatorIndex = rawTitle.search(/\s[-–—]\s/);
+    if (separatorIndex >= 0) {
+      const left = rawTitle.slice(0, separatorIndex).trim();
+      const right = rawTitle.slice(separatorIndex + 1).replace(/^[–—-]\s*/, '').trim();
+      const looksLikeChannel = author && (
+        left.toLocaleLowerCase() === author.toLocaleLowerCase() ||
+        author.toLocaleLowerCase().includes(left.toLocaleLowerCase())
+      );
+      if (left && right && !looksLikeChannel) {
+        artist = left;
+        title = cleanYouTubeTitle(right);
+      }
+    }
+
+    return {
+      title: title || 'YouTube Mahnısı',
+      artist: artist || 'YouTube',
+      coverUrl: data.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    };
+  } catch {
+    return {
+      title: 'YouTube Mahnısı',
+      artist: 'YouTube',
+      coverUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    };
+  }
+}
+
 export async function addYouTubeTrackFromUrl(
   user: LocalUser,
   youtubeUrl: string,
@@ -255,13 +316,17 @@ export async function addYouTubeTrackFromUrl(
     throw new Error('YouTube video ünvanı tanınmadı.');
   }
 
+  const fetchedMetadata = await fetchYouTubeTrackMetadata(videoId, youtubeUrl);
+  const resolvedTitle = customTitle?.trim() || fetchedMetadata?.title || 'YouTube Mahnısı';
+  const resolvedArtist = customArtist?.trim() || fetchedMetadata?.artist || 'YouTube';
+  const resolvedCover = customCover?.trim() || fetchedMetadata?.coverUrl || ARTWORK_ASSETS.mySongs;
   const timestamp = now();
-  const artist = clamp(customArtist, 140) || 'YouTube';
+  const artist = clamp(resolvedArtist, 140) || 'YouTube';
   const geography = inferTrackGeography(artist);
   const track: Track = {
     id: `trk_yt_${videoId}`,
     ownerId: user.uid,
-    title: clamp(customTitle, 140) || 'YouTube Mahnısı',
+    title: clamp(resolvedTitle, 140) || 'YouTube Mahnısı',
     artist,
     album: 'YouTube',
     country: geography?.country,
@@ -270,7 +335,7 @@ export async function addYouTubeTrackFromUrl(
     mimeType: 'audio/mp4',
     fileSize: 0,
     bitrateLabel: 'YouTube',
-    coverDataUrl: clamp(customCover || ARTWORK_ASSETS.mySongs, 350000),
+    coverDataUrl: clamp(resolvedCover, 350000),
     audioUrl: '',
     youtubeId: videoId,
     sourceType: 'youtube',

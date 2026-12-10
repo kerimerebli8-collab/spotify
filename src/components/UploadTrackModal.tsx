@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ImagePlus, Link2, Loader2, Music2, Upload, X } from 'lucide-react';
 import type { Playlist } from '../types';
@@ -12,6 +12,7 @@ import {
   readAudioDuration,
 } from '../utils/mediaUtils';
 import { CoverArt } from './CoverArt';
+import { fetchYouTubeTrackMetadata } from '../services/localMusicService';
 
 interface UploadTrackModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ interface UploadTrackModalProps {
     youtubeUrl: string;
     title?: string;
     artist?: string;
+    coverDataUrl?: string;
     playlistId?: string;
   }) => Promise<void>;
 }
@@ -52,6 +54,7 @@ export const UploadTrackModal: React.FC<UploadTrackModalProps> = ({
   const [album, setAlbum] = useState('');
   const [coverDataUrl, setCoverDataUrl] = useState<string>(ARTWORK_ASSETS.mySongs);
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [isResolvingYouTube, setIsResolvingYouTube] = useState(false);
   const [playlistId, setPlaylistId] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,9 +67,47 @@ export const UploadTrackModal: React.FC<UploadTrackModalProps> = ({
     setAlbum('');
     setCoverDataUrl(ARTWORK_ASSETS.mySongs);
     setYoutubeUrl('');
+    setIsResolvingYouTube(false);
     setPlaylistId('');
     setError(null);
   };
+
+  useEffect(() => {
+    if (mode !== 'youtube' || !youtubeUrl.trim()) {
+      setIsResolvingYouTube(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const url = new URL(youtubeUrl.trim());
+        const host = url.hostname.replace(/^www\./, '');
+        const videoId =
+          host === 'youtu.be'
+            ? url.pathname.slice(1).split('/')[0]
+            : url.searchParams.get('v') ||
+              url.pathname.match(/\/(?:shorts|embed)\/([^/?]+)/)?.[1];
+        if (!videoId || !/^[\w-]{6,20}$/.test(videoId)) return;
+
+        setIsResolvingYouTube(true);
+        const metadata = await fetchYouTubeTrackMetadata(videoId, youtubeUrl.trim());
+        if (cancelled || !metadata) return;
+        setTitle(metadata.title);
+        setArtist(metadata.artist);
+        setCoverDataUrl(metadata.coverUrl);
+      } catch {
+        // Keep the link usable even if metadata lookup is unavailable.
+      } finally {
+        if (!cancelled) setIsResolvingYouTube(false);
+      }
+    }, 650);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [mode, youtubeUrl]);
 
   const handleClose = () => {
     if (isSaving) return;
@@ -111,6 +152,7 @@ export const UploadTrackModal: React.FC<UploadTrackModalProps> = ({
           youtubeUrl: youtubeUrl.trim(),
           title: title.trim() || undefined,
           artist: artist.trim() || undefined,
+          coverDataUrl: coverDataUrl || undefined,
           playlistId: playlistId || undefined,
         });
         resetForm();
@@ -320,6 +362,28 @@ export const UploadTrackModal: React.FC<UploadTrackModalProps> = ({
                     className="w-full min-h-[44px] rounded-lg bg-[#242424] border border-white/10 focus:border-[#1DB954] focus:outline-none px-3.5 text-sm text-white placeholder-[#727272]"
                     required
                   />
+                  {(isResolvingYouTube || coverDataUrl !== ARTWORK_ASSETS.mySongs) && (
+                    <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/10 bg-[#202020] p-2.5">
+                      <CoverArt
+                        src={coverDataUrl}
+                        alt="YouTube üz qabığı"
+                        className="w-14 h-14 rounded-lg border border-white/10 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        {isResolvingYouTube ? (
+                          <p className="text-xs text-[#B3B3B3] flex items-center gap-1.5">
+                            <Loader2 size={13} className="animate-spin text-[#1DB954]" />
+                            Mənbədən məlumat oxunur...
+                          </p>
+                        ) : (
+                          <>
+                            <p className="text-sm font-semibold text-white truncate">{title || 'YouTube Mahnısı'}</p>
+                            <p className="text-xs text-[#B3B3B3] truncate">{artist || 'YouTube'}</p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   <p className="text-[11px] text-[#8C8C8C] mt-1.5">
                     Mahnı adı, ifaçı və albom şəkli avtomatik çıxarılacaq (istəsəniz aşağıda
                     dəyişə bilərsiniz).
