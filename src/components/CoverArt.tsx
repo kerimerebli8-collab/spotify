@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Music } from 'lucide-react';
 
 interface CoverArtProps {
@@ -17,18 +17,48 @@ export const CoverArt: React.FC<CoverArtProps> = ({
   isPlaying = false,
 }) => {
   const [failed, setFailed] = useState(false);
+  const [currentSrc, setCurrentSrc] = useState(src);
+
+  useEffect(() => {
+    setFailed(false);
+    setCurrentSrc(src);
+  }, [src]);
+
+  const handleImageError = () => {
+    if (currentSrc?.includes('/vi/') && currentSrc.includes('i.ytimg.com')) {
+      const videoIdMatch = currentSrc.match(/\/vi\/([^/]+)\//);
+      if (videoIdMatch?.[1]) {
+        const videoId = videoIdMatch[1];
+        if (/\/maxresdefault\.jpg(?:$|[?])/.test(currentSrc)) {
+          setCurrentSrc(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
+          return;
+        }
+        const candidates = [
+          `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+          `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`,
+        ];
+        const candidateIndex = candidates.indexOf(currentSrc);
+        if (candidateIndex >= 0 && candidateIndex + 1 < candidates.length) {
+          setCurrentSrc(candidates[candidateIndex + 1]);
+          return;
+        }
+      }
+    }
+    setFailed(true);
+  };
 
   return (
     <div
       className={`relative overflow-hidden bg-gradient-to-br from-[#282828] to-[#161616] shrink-0 flex items-center justify-center ${className}`}
     >
-      {src && !failed ? (
+      {currentSrc && !failed ? (
         <img
-          src={src}
+          src={currentSrc}
           alt={alt}
           referrerPolicy="no-referrer"
           loading="lazy"
-          onError={() => setFailed(true)}
+          onError={handleImageError}
           className="w-full h-full object-cover"
         />
       ) : (

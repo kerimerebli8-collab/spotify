@@ -64,9 +64,25 @@ function readLibrary(): LocalLibrary {
   if (!raw) return emptyLibrary();
   try {
     const parsed = JSON.parse(raw) as Partial<LocalLibrary>;
+    const tracks = Array.isArray(parsed.tracks)
+      ? parsed.tracks.map((track) => {
+          if (track.youtubeId) {
+            const fallbackCover = `https://i.ytimg.com/vi/${track.youtubeId}/maxresdefault.jpg`;
+            const isMissingOrFallback =
+              !track.coverDataUrl ||
+              track.coverDataUrl === ARTWORK_ASSETS.mySongs ||
+              !track.coverDataUrl.includes('/vi/');
+            return {
+              ...track,
+              coverDataUrl: isMissingOrFallback ? fallbackCover : track.coverDataUrl,
+            };
+          }
+          return track;
+        })
+      : [];
     return {
       profile: parsed.profile ?? null,
-      tracks: Array.isArray(parsed.tracks) ? parsed.tracks : [],
+      tracks,
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
       playbackHistory: Array.isArray(parsed.playbackHistory) ? parsed.playbackHistory : [],
     };
@@ -282,13 +298,13 @@ export async function fetchYouTubeTrackMetadata(
     return {
       title: title || 'YouTube Mahnısı',
       artist: artist || 'YouTube',
-      coverUrl: data.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      coverUrl: `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
     };
   } catch {
     return {
       title: 'YouTube Mahnısı',
       artist: 'YouTube',
-      coverUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      coverUrl: `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
     };
   }
 }
@@ -346,7 +362,15 @@ export async function addYouTubeTrackFromUrl(
     updatedAt: timestamp,
   };
   const library = readLibrary();
-  if (!library.tracks.some((item) => item.id === track.id)) {
+  const existing = library.tracks.find((item) => item.id === track.id);
+  if (existing) {
+    existing.title = track.title;
+    existing.artist = track.artist;
+    existing.album = track.album;
+    existing.coverDataUrl = track.coverDataUrl;
+    existing.updatedAt = track.updatedAt;
+    writeLibrary(library);
+  } else {
     library.tracks.unshift(track);
     writeLibrary(library);
   }
